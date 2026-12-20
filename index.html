@@ -52,7 +52,7 @@ footer p{opacity:.75;margin:0}
 </style>
 <footer><div class="wrap">
  <div><b style="font:700 18px 'Space Grotesk'">Starsite Store</b><p>Placas NFC para revenda + plataforma Starsite.</p></div>
- <div><p>Atendimento pelo WhatsApp · Envio para todo o Brasil</p><p>Pagamento: Pix e cartão · STAR7 Produtos Digitais · CNPJ 50.654.553/0001-36</p></div>
+ <div><p>Atendimento pelo WhatsApp · Envio para todo o Brasil</p><p>Aceitamos: Pix · Visa · Mastercard · Elo · Hipercard · Amex · Débito · Boleto (até 12x no crédito)</p><p>STAR7 Produtos Digitais · CNPJ 50.654.553/0001-36</p></div>
 </div></footer>
 
 <style>
@@ -167,7 +167,7 @@ function home(){
   <h1>Placas NFC que se vendem sozinhas.</h1>
   <p class="mute">Compre a partir de ${brl(28.90)} a unidade e revenda de R$ 80 a R$ 120. Junto com o Starsite, cada placa vira um cliente com mensalidade.</p>
   <div class="stats"><div><b>+2.000</b><span>clientes atendidos pelo sistema</span></div><div><b>até 3,4×</b><span>retorno por placa</span></div><div><b>6 modelos</b><span>de mesa e de porta</span></div><div><b>1 toque</b><span>sem app, sem QR</span></div></div>
-  <div class="buy"><a class="btn pri" href="#produtos">Ver produtos</a><a class="btn" href="#starsite">Quanto posso faturar?</a></div></div>
+  <p style="font-size:14px;margin:0 0 6px" class="mute">Pix · cartão em até 12x · débito · boleto · frete grátis</p><div class="buy"><a class="btn pri" href="#produtos">Ver produtos</a><a class="btn" href="#starsite">Quanto posso faturar?</a></div></div>
   <div class="heroArt">${pic(PRODUCTS[0],'preto')}</div>
  </div></section>
 
@@ -313,6 +313,7 @@ function cartView(){
      <label class="pm"><input type="radio" name="pm" value="boleto"> <span><b>Boleto</b><small>Compensa em até 3 dias úteis</small></span></label>
     </fieldset>
     <div id="ckInfo" class="box" style="margin:0;background:var(--soft)"></div>
+    <div><span style="font-size:13px;font-weight:600">Aceitamos</span><div class="brands">${['Pix','Visa','Mastercard','Elo','Hipercard','Amex','Débito','Boleto'].map(b=>`<i>${b}</i>`).join('')}</div></div>
     <div class="mp"><span class="mpb">mercado<b>pago</b></span><span>Pagamento seguro processado pelo Mercado Pago · Pix direto na conta STAR7</span></div>
     <button class="btn pri">Finalizar compra</button></form>
    <div id="ckOut"></div></div></div>
