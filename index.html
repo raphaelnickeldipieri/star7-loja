@@ -331,6 +331,7 @@ function cartView(){
   const txt=`Pedido Starsite Store\n${cart.map(i=>`- ${P(i.p).n} | ${i.c} | ${i.q===1?'1 un':'Kit '+i.q} x${i.n} = ${brl(kp(i).u*i.q*i.n)}`).join('\n')}${ss()?`\n- Assinatura Starsite: ${brl(STARSITE)}/mês`:''}\nFrete ${o.n}: ${o.v?brl(o.v):'Grátis'}\nTotal: ${brl(tot)}\nNome: ${$('#ckNome').value}\nWhatsApp: ${$('#ckTel').value}\nCEP: ${$('#ckCep').value}`;
   const metodo=document.querySelector('input[name=pm]:checked').value;
   if(metodo!=='pix'){
+   if(!/vercel\.app$|star7/.test(location.hostname)){$('#ckOut').innerHTML=`<div class="box" style="background:var(--soft)"><h3>Pagamento no cartão e boleto</h3><p class="mute">Esta é a prévia da loja. Para pagar no cartão, débito ou boleto, use a loja oficial:</p><a class="btn pri" style="width:100%" href="https://star7-loja.vercel.app" target="_blank" rel="noopener">Abrir star7-loja.vercel.app</a></div>`;return}
    const btn=$('#ck button.pri'); btn.disabled=true; btn.textContent='Abrindo pagamento seguro…';
    try{
     const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cart,cep:$('#ckCep').value,envio:$('#ckEnv').value,nome:$('#ckNome').value,tel:$('#ckTel').value,starsite:ss(),metodo})});
