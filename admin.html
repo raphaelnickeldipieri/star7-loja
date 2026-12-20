@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-off
 const $=s=>document.querySelector(s), brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Remetente das etiquetas (edite aqui)
-const REM={nome:'STAR7 Produtos Digitais',doc:'CNPJ 50.654.553/0001-36',end:'Endereço de envio, nº',bairro:'Bairro',cidade:'Bauru',uf:'SP',cep:'00000-000',tel:'(14) 99722-1281'};
+const REM={nome:'STAR7 Produtos Digitais',doc:'CNPJ 50.654.553/0001-36',end:'Rua Henrique Hunzicker, 4-69',bairro:'',cidade:'Bauru',uf:'SP',cep:'17032-340',tel:'(14) 99722-1281'};
 const MET={pix:'Pix',credito:'Cartão de crédito',debito:'Cartão de débito',boleto:'Boleto'};
 const ST={aguardando:'Aguardando pagamento',pago:'Pago · a enviar',enviado:'Enviado',cancelado:'Cancelado',recusado:'Recusado'};
 let senha='',pedidos=[],filtro='pago';
@@ -75,7 +75,7 @@ $('#atual').onclick=carregar;
 $('#sim').onclick=async()=>{try{const j=await api('POST',{acao:'simular'});pedidos.unshift(j.pedido);filtro='pago';draw()}catch(x){alert(x.message)}};
 function imprimir(tipo,p){const e=p.end||{},c=p.cliente||{};let fr=document.getElementById('prt');if(fr)fr.remove();fr=document.createElement('iframe');fr.id='prt';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);const w=fr.contentWindow;
  const dest=`<b>${esc(c.nome)}</b><br>${esc(e.rua)}, ${esc(e.num)} ${esc(e.comp)}<br>${esc(e.bairro)}<br>${esc(e.cidade)}/${esc(e.uf)}<br><b>CEP ${esc(e.cep)}</b><br>Tel. ${esc(c.tel)}`;
- const rem=`${REM.nome}<br>${REM.doc}<br>${REM.end}<br>${REM.bairro} · ${REM.cidade}/${REM.uf}<br>CEP ${REM.cep} · ${REM.tel}`;
+ const rem=`${REM.nome}<br>${REM.doc}<br>${REM.end}<br>${REM.bairro?REM.bairro+' · ':''}${REM.cidade}/${REM.uf}<br>CEP ${REM.cep} · ${REM.tel}`;
  const qtd=p.itens.reduce((a,i)=>a+i.qtd,0);
  const etiqueta=`<div class="et"><div class="hd"><b>STAR7</b><span>Pedido #${esc(p.id)} · ${esc(p.envio)}</span></div><div class="lb">DESTINATÁRIO</div><div class="dest">${dest}</div><div class="lb">REMETENTE</div><div class="rem">${rem}</div><div class="ft">${qtd} placa(s) · ${new Date(p.criado).toLocaleDateString('pt-BR')}</div></div>`;
  const pedido=`<div class="pg"><h2>Pedido #${esc(p.id)}</h2><p>${new Date(p.criado).toLocaleString('pt-BR')} · ${MET[p.metodo]||''} · ${ST[p.status]||''}</p><table><tr><th>Item</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr>${p.itens.map(i=>`<tr><td>${esc(i.titulo)}</td><td>${i.qtd}</td><td>${brl(i.unit)}</td><td>${brl(i.unit*i.qtd)}</td></tr>`).join('')}<tr><td colspan="3"><b>Total</b></td><td><b>${brl(p.total)}</b></td></tr></table><h3>Destinatário</h3><p>${dest}</p><h3>Remetente</h3><p>${rem}</p><h3>Declaração de conteúdo</h3><p>Declaro que o conteúdo desta encomenda corresponde aos itens acima (${qtd} placa(s) de acrílico/PLA com chip NFC), valor total ${brl(p.total)}, e que não contém itens proibidos pelos Correios.</p><p style="margin-top:40px">______________________________<br>${REM.nome}</p></div>`;
