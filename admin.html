@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-off
 <body>
 <form id="login"><h2>Painel STAR7</h2><p class="mute" style="margin:0">Acesso só do dono da loja.</p><input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required><button class="pri">Entrar</button><p id="lerr" class="mute"></p></form>
 <div class="wrap" id="app" hidden>
- <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><h1>Pedidos</h1><div style="display:flex;gap:8px"><button id="atual">Atualizar</button><button id="sair">Sair</button></div></div>
+ <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><h1>Pedidos</h1><div style="display:flex;gap:8px"><button id="sim">Simular pedido pago</button><button id="atual">Atualizar</button><button id="sair">Sair</button></div></div>
  <div class="kpis" id="kpis"></div>
  <div class="tabs" id="tabs"></div>
  <input id="busca" type="search" placeholder="Buscar por nome, nº do pedido, cidade…" style="width:100%;margin-bottom:12px">
@@ -41,6 +41,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-off
 {
 const $=s=>document.querySelector(s), brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Remetente das etiquetas (edite aqui)
+const REM={nome:'STAR7 Produtos Digitais',doc:'CNPJ 50.654.553/0001-36',end:'Endereço de envio, nº',bairro:'Bairro',cidade:'Bauru',uf:'SP',cep:'00000-000',tel:'(14) 99722-1281'};
 const MET={pix:'Pix',credito:'Cartão de crédito',debito:'Cartão de débito',boleto:'Boleto'};
 const ST={aguardando:'Aguardando pagamento',pago:'Pago · a enviar',enviado:'Enviado',cancelado:'Cancelado',recusado:'Recusado'};
 let senha='',pedidos=[],filtro='pago';
@@ -59,19 +61,27 @@ function draw(){
  const L=pedidos.filter(p=>(filtro==='todos'||p.status===filtro||(filtro==='cancelado'&&p.status==='recusado'))&&(!q||JSON.stringify([p.id,p.cliente,p.end]).toLowerCase().includes(q)));
  $('#lista').innerHTML=L.length?L.map(p=>{const e=p.end||{},c=p.cliente||{},tel=String(c.tel||'').replace(/\D/g,'');
   const end=`${e.rua||''}, ${e.num||''} ${e.comp||''} - ${e.bairro||''}, ${e.cidade||''}/${e.uf||''} - CEP ${e.cep||''}`;
-  return `<div class="ped"><div><h3>#${esc(p.id)} <span class="st ${esc(p.status)}">${ST[p.status]||esc(p.status)}</span></h3>
+  return `<div class="ped"><div><h3>#${esc(p.id)} ${p.simulado?'<span class="st cancelado">SIMULAÇÃO</span> ':''}<span class="st ${esc(p.status)}">${ST[p.status]||esc(p.status)}</span></h3>
    <div class="mute">${new Date(p.criado).toLocaleString('pt-BR')} · ${MET[p.metodo]||esc(p.metodo)}${p.mp&&p.mp.parcelas>1?' · '+p.mp.parcelas+'x':''} · ${esc(p.envio)}</div>
    <ul>${p.itens.map(i=>`<li>${esc(i.titulo)} — ${i.qtd} un · ${brl(i.unit*i.qtd)}</li>`).join('')}</ul>
    <b>Total ${brl(p.total)}</b>${p.frete?` <span class="mute">(frete ${brl(p.frete)})</span>`:' <span class="mute">(frete grátis)</span>'}${p.mp&&p.mp.liquido?` <span class="mute">· líquido MP ${brl(p.mp.liquido)}</span>`:''}${p.rastreio?`<div>Rastreio: <b>${esc(p.rastreio)}</b></div>`:''}</div>
    <div><b>${esc(c.nome)}</b><div class="mute">${esc(c.email)}</div><div>${esc(end)}</div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-copy="${esc(c.nome+'\n'+end)}">Copiar endereço</button>${tel?`<a href="https://wa.me/55${esc(tel.replace(/^55/,''))}" target="_blank" rel="noopener"><button type="button">WhatsApp</button></a>`:''}</div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-print="etiqueta" data-id="${esc(p.id)}">Etiqueta</button><button data-print="pedido" data-id="${esc(p.id)}">Pedido / declaração</button><button data-copy="${esc(c.nome+'\n'+end)}">Copiar endereço</button>${tel?`<a href="https://wa.me/55${esc(tel.replace(/^55/,''))}" target="_blank" rel="noopener"><button type="button">WhatsApp</button></a>`:''}</div></div>
    <div class="acts">${p.status==='aguardando'?`<button class="pri" data-a="pago" data-id="${esc(p.id)}">Confirmar pagamento</button>`:''}${p.status==='pago'?`<input placeholder="Código de rastreio" id="r-${esc(p.id)}"><button class="pri" data-a="enviado" data-id="${esc(p.id)}">Marcar como enviado</button>`:''}${p.status!=='cancelado'&&p.status!=='enviado'?`<button data-a="cancelado" data-id="${esc(p.id)}">Cancelar</button>`:''}${p.status==='cancelado'?`<button data-a="aguardando" data-id="${esc(p.id)}">Reabrir</button>`:''}</div></div>`}).join(''):'<p class="mute">Nenhum pedido aqui.</p>';
 }
 $('#login').addEventListener('submit',e=>{e.preventDefault();senha=$('#senha').value;try{sessionStorage.setItem('adm',senha)}catch(e){}carregar()});
 $('#sair').onclick=()=>{senha='';try{sessionStorage.removeItem('adm')}catch(e){}location.reload()};
-$('#atual').onclick=carregar;$('#busca').oninput=draw;
+$('#atual').onclick=carregar;
+$('#sim').onclick=async()=>{try{const j=await api('POST',{acao:'simular'});pedidos.unshift(j.pedido);filtro='pago';draw()}catch(x){alert(x.message)}};
+function imprimir(tipo,p){const e=p.end||{},c=p.cliente||{},w=window.open('','_blank');if(!w)return alert('Permita pop-ups para imprimir');
+ const dest=`<b>${esc(c.nome)}</b><br>${esc(e.rua)}, ${esc(e.num)} ${esc(e.comp)}<br>${esc(e.bairro)}<br>${esc(e.cidade)}/${esc(e.uf)}<br><b>CEP ${esc(e.cep)}</b><br>Tel. ${esc(c.tel)}`;
+ const rem=`${REM.nome}<br>${REM.doc}<br>${REM.end}<br>${REM.bairro} · ${REM.cidade}/${REM.uf}<br>CEP ${REM.cep} · ${REM.tel}`;
+ const qtd=p.itens.reduce((a,i)=>a+i.qtd,0);
+ const etiqueta=`<div class="et"><div class="hd"><b>STAR7</b><span>Pedido #${esc(p.id)} · ${esc(p.envio)}</span></div><div class="lb">DESTINATÁRIO</div><div class="dest">${dest}</div><div class="lb">REMETENTE</div><div class="rem">${rem}</div><div class="ft">${qtd} placa(s) · ${new Date(p.criado).toLocaleDateString('pt-BR')}</div></div>`;
+ const pedido=`<div class="pg"><h2>Pedido #${esc(p.id)}</h2><p>${new Date(p.criado).toLocaleString('pt-BR')} · ${MET[p.metodo]||''} · ${ST[p.status]||''}</p><table><tr><th>Item</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr>${p.itens.map(i=>`<tr><td>${esc(i.titulo)}</td><td>${i.qtd}</td><td>${brl(i.unit)}</td><td>${brl(i.unit*i.qtd)}</td></tr>`).join('')}<tr><td colspan="3"><b>Total</b></td><td><b>${brl(p.total)}</b></td></tr></table><h3>Destinatário</h3><p>${dest}</p><h3>Remetente</h3><p>${rem}</p><h3>Declaração de conteúdo</h3><p>Declaro que o conteúdo desta encomenda corresponde aos itens acima (${qtd} placa(s) de acrílico/PLA com chip NFC), valor total ${brl(p.total)}, e que não contém itens proibidos pelos Correios.</p><p style="margin-top:40px">______________________________<br>${REM.nome}</p></div>`;
+ w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${tipo==='etiqueta'?'Etiqueta':'Pedido'} #${esc(p.id)}</title><style>body{font:14px/1.4 Arial,sans-serif;margin:0;padding:16px}@page{margin:8mm}.et{width:100mm;min-height:150mm;border:2px solid #000;padding:5mm;box-sizing:border-box}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:3mm;margin-bottom:3mm;font-size:13px}.hd b{font-size:20px}.lb{font-size:11px;font-weight:700;margin-top:3mm}.dest{font-size:17px;border:1px solid #000;padding:3mm;margin:1mm 0 3mm}.rem{font-size:12px}.ft{border-top:1px solid #000;margin-top:4mm;padding-top:2mm;font-size:12px}.pg{max-width:180mm}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:4px;text-align:left}</style></head><body>${tipo==='etiqueta'?etiqueta:pedido}<script>onload=()=>print()<\/script></body></html>`);w.document.close()}$('#busca').oninput=draw;
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;draw()}};
-$('#lista').onclick=async e=>{const c=e.target.closest('[data-copy]');if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Copiado ✓'}catch(x){}return}
+$('#lista').onclick=async e=>{const pr=e.target.closest('[data-print]');if(pr){imprimir(pr.dataset.print,pedidos.find(p=>p.id===pr.dataset.id));return}const c=e.target.closest('[data-copy]');if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Copiado ✓'}catch(x){}return}
  const b=e.target.closest('[data-a]');if(!b)return;b.disabled=true;
  try{const r=$('#r-'+b.dataset.id);const j=await api('POST',{id:b.dataset.id,acao:b.dataset.a,rastreio:r&&r.value});pedidos=pedidos.map(p=>p.id===j.pedido.id?j.pedido:p);draw()}catch(x){b.disabled=false;alert(x.message)}};
 if(senha)carregar();

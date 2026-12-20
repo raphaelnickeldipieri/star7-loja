@@ -119,7 +119,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:12px 10px;border-bottom:
 .big{font:700 clamp(32px,5vw,46px) "Space Grotesk";background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .cart li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .mp{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}.mpb{flex:none;background:#00b1ea;color:#fff;font:600 13px Inter;border-radius:8px;padding:6px 10px;letter-spacing:-.2px}.mpb b{font-weight:800}
-.pay .fa-brands{font-size:16px;vertical-align:-2px}.pay .fa-cc-visa{color:#1a1f71}.pay .fa-cc-mastercard{color:#eb001b}.pay .fa-cc-amex{color:#2e77bc}.pay .fa-pix{color:#32bcad}
+.pay{display:inline-flex;align-items:center;gap:6px;padding:4px 10px!important}.pay .fa-brands{font-size:22px}.pay .fa-cc-visa{color:#1a1f71}.pay .fa-cc-mastercard{color:#eb001b}.pay .fa-cc-amex{color:#2e77bc}.pay .fa-pix{color:#32bcad}
 .pm{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.pm input{width:20px;min-height:20px;margin-top:3px;accent-color:var(--ac)}.pm small{display:block;color:var(--mute);font-size:13px}.brands{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.brands i{font:600 12px Inter;font-style:normal;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
 .cart ul{list-style:none;margin:0;padding:0}.cart .th{width:72px;height:72px;border-radius:12px;overflow:hidden;background:var(--soft)}
 .cart .th svg,.cart .th img{width:100%;height:100%;object-fit:cover}
@@ -314,15 +314,12 @@ function cartView(){
      <label class="pm"><input type="radio" name="pm" value="debito"> <span><b>Cartão de débito</b><small>Pagamento à vista</small></span></label>
      <label class="pm"><input type="radio" name="pm" value="boleto"> <span><b>Boleto</b><small>Compensa em até 3 dias úteis</small></span></label>
     </fieldset>
-    <div id="ckInfo" class="box" style="margin:0;background:var(--soft)"></div>
     <div><span style="font-size:13px;font-weight:600">Aceitamos</span><div class="brands">${[['pix','Pix'],['cc-visa','Visa'],['cc-mastercard','Mastercard'],['','Elo'],['','Hipercard'],['cc-amex','Amex'],['','Débito'],['','Boleto']].map(([ic,b])=>`<i class="pay">${ic?`<span class="fa-brands fa-${ic}" aria-hidden="true"></span> `:''}${b}</i>`).join('')}</div></div>
-    <div class="mp"><span class="mpb">mercado<b>pago</b></span><span>Pagamento seguro processado pelo Mercado Pago · Pix direto na conta STAR7</span></div>
     <button class="btn pri">Finalizar compra</button></form>
    <div id="ckOut"></div></div></div>
  </div></div>`;
  const ss=()=>$('#addSS').checked;
  const render=()=>{
-  const ci=document.getElementById('ckInfo');if(ci)ci.innerHTML=`<b>Seu pedido</b><ul style="margin:6px 0;padding-left:18px;font-size:14px">${cart.map(i=>`<li>${P(i.p).n} · ${COLORS[i.c]?COLORS[i.c].n:i.c} · ${i.q===1?'1 unidade':'Kit '+i.q}${i.n>1?' x'+i.n:''} — ${brl(kp(i).u*i.q*i.n)}</li>`).join('')}</ul><div style="display:flex;justify-content:space-between"><span>Frete PAC</span><b>Grátis</b></div><div style="display:flex;justify-content:space-between;font:700 18px 'Space Grotesk'"><span>Total</span><span>${brl(sub()+(ss()?STARSITE:0))}</span></div><p class="note" style="margin:6px 0 0">Envio em até 2 dias úteis após a confirmação do pagamento. Código de rastreio pelo WhatsApp.</p>`;
   $('#lst').innerHTML=cart.map((i,x)=>{const p=P(i.p),k=kp(i);return `<li><div class="th">${pic(p,i.c)}</div><div><b>${p.n}</b><div class="mute" style="font-size:14px">${COLORS[i.c].n} · ${i.q===1?'1 unidade':'Kit '+i.q} · ${brl(k.u)}/un</div><div class="qty" style="margin-top:6px"><button data-d="${x}" aria-label="Menos">−</button><span>${i.n}</span><button data-i="${x}" aria-label="Mais">+</button></div></div><div style="text-align:right"><b>${brl(k.u*i.q*i.n)}</b><br><button data-r="${x}" style="border:0;min-height:36px;padding:0;color:var(--mute);background:none;font-weight:500">Remover</button></div></li>`}).join('');
   const s=sub(),eco=cart.reduce((a,i)=>a+Math.max(0,P(i.p).unit-kp(i).u)*i.q*i.n,0);
   $('#sum').innerHTML=`<div><span>${units()} placas</span><span>${brl(s)}</span></div>${eco?`<div class="save"><span>Economia nos kits</span><span>−${brl(eco)}</span></div>`:''}${ss()?`<div><span>Starsite (1º mês)</span><span>${brl(STARSITE)}</span></div>`:''}<div class="mute"><span>Frete</span><span>calcule acima</span></div><div class="tot"><span>Total</span><span>${brl(s+(ss()?STARSITE:0))}</span></div><div class="note">Revenda estimada: ${brl(units()*80)} a ${brl(units()*120)}</div>`;
@@ -399,8 +396,6 @@ function route(){
  if(!h.startsWith('p-')&&h!=='produtos'&&h!=='starsiteSec'&&h!=='frete')scrollTo(0,0); else if(h.startsWith('p-'))scrollTo(0,0);
 }
 addEventListener('hashchange',route);save();route();
-if(new URLSearchParams(location.search).get('teste')==='1'){app.insertAdjacentHTML('afterbegin',`<div class="wrap"><div class="box" style="margin-top:20px;border-color:var(--ac)"><h3>Compra de teste · R$ 9,99</h3><p class="mute">Cria um pedido de R$ 9,99 no cartão de crédito para testar o pagamento e o painel.</p><button class="btn pri" id="tstBtn">Pagar R$ 9,99 no cartão</button></div></div>`);
- $('#tstBtn').onclick=async()=>{$('#tstBtn').disabled=true;try{const r=await fetch('/api/pedido',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cart:[{p:'teste',c:'teste',q:1,n:1}],end:{cep:'17012000',rua:'Teste',num:'1',bairro:'Teste',cidade:'Bauru',uf:'SP'},envio:'PAC',nome:'TESTE R$9,99',tel:'14997221281',metodo:'credito'})});const j=await r.json();if(!r.ok)throw new Error(j.error);location.href=j.url}catch(e){$('#tstBtn').disabled=false;$('#tstBtn').textContent='Erro: '+e.message}}}
 {const st=new URLSearchParams(location.search).get('pago');if(st){const m={ok:'Pagamento aprovado! Envie o pedido pelo WhatsApp para agilizar o envio.',pendente:'Pagamento pendente. Assim que compensar, despachamos seu pedido.',erro:'O pagamento não foi concluído. Tente novamente ou pague com Pix.'}[st];let ped='';try{ped=localStorage.getItem('ss_pedido')||''}catch(e){}
  if(st==='ok'){cart=[];save()}
  app.insertAdjacentHTML('afterbegin',`<div class="wrap"><div class="box" style="margin-top:20px;border-color:var(--ac)"><h3>${m||''}</h3>${ped&&st!=='erro'?`<a class="btn pri" href="https://wa.me/${WHATS}?text=${encodeURIComponent(ped+'\nPagamento: Mercado Pago ('+st+')')}" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>`:''}</div></div>`)}}
