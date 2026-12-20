@@ -24,6 +24,7 @@ input,select{font:16px Inter,sans-serif;min-height:46px;padding:0 14px;border-ra
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/brands.min.css">
 </head>
 <body>
 
@@ -118,6 +119,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:12px 10px;border-bottom:
 .big{font:700 clamp(32px,5vw,46px) "Space Grotesk";background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .cart li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .mp{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}.mpb{flex:none;background:#00b1ea;color:#fff;font:600 13px Inter;border-radius:8px;padding:6px 10px;letter-spacing:-.2px}.mpb b{font-weight:800}
+.pay .fa-brands{font-size:16px;vertical-align:-2px}.pay .fa-cc-visa{color:#1a1f71}.pay .fa-cc-mastercard{color:#eb001b}.pay .fa-cc-amex{color:#2e77bc}.pay .fa-pix{color:#32bcad}
 .pm{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.pm input{width:20px;min-height:20px;margin-top:3px;accent-color:var(--ac)}.pm small{display:block;color:var(--mute);font-size:13px}.brands{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.brands i{font:600 12px Inter;font-style:normal;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
 .cart ul{list-style:none;margin:0;padding:0}.cart .th{width:72px;height:72px;border-radius:12px;overflow:hidden;background:var(--soft)}
 .cart .th svg,.cart .th img{width:100%;height:100%;object-fit:cover}
@@ -313,7 +315,7 @@ function cartView(){
      <label class="pm"><input type="radio" name="pm" value="boleto"> <span><b>Boleto</b><small>Compensa em até 3 dias úteis</small></span></label>
     </fieldset>
     <div id="ckInfo" class="box" style="margin:0;background:var(--soft)"></div>
-    <div><span style="font-size:13px;font-weight:600">Aceitamos</span><div class="brands">${['Pix','Visa','Mastercard','Elo','Hipercard','Amex','Débito','Boleto'].map(b=>`<i>${b}</i>`).join('')}</div></div>
+    <div><span style="font-size:13px;font-weight:600">Aceitamos</span><div class="brands">${[['pix','Pix'],['cc-visa','Visa'],['cc-mastercard','Mastercard'],['','Elo'],['','Hipercard'],['cc-amex','Amex'],['','Débito'],['','Boleto']].map(([ic,b])=>`<i class="pay">${ic?`<span class="fa-brands fa-${ic}" aria-hidden="true"></span> `:''}${b}</i>`).join('')}</div></div>
     <div class="mp"><span class="mpb">mercado<b>pago</b></span><span>Pagamento seguro processado pelo Mercado Pago · Pix direto na conta STAR7</span></div>
     <button class="btn pri">Finalizar compra</button></form>
    <div id="ckOut"></div></div></div>
