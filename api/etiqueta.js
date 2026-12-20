@@ -5,7 +5,7 @@ const REM = { name: 'STAR7 Produtos Digitais', address: 'Rua Henrique Hunzicker'
 const sf = async (path, body, method = 'POST') => {
   const r = await fetch(SF + path, { method, headers: { Authorization: `Bearer ${process.env.SUPERFRETE_TOKEN}`, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'STAR7 Loja' }, body: body ? JSON.stringify(body) : undefined });
   const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = { raw: t }; }
-  if (!r.ok) throw new Error((j.message || j.error || t || 'Erro SuperFrete').toString().slice(0, 300));
+  if (!r.ok) throw new Error(((j.message || j.error || 'Erro SuperFrete') + ' ' + JSON.stringify(j.errors || j.error_details || '')).slice(0, 600));
   return j;
 };
 export default async function handler(req, res) {
