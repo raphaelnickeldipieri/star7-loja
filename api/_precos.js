@@ -5,10 +5,11 @@ export const FIXO = { pix: { 1: 39.90 } };
 export const STARSITE = 49.90;
 const REG = { 0: 20, 1: 18, 2: 24, 3: 24, 4: 30, 5: 32, 6: 38, 7: 30, 8: 24, 9: 26 };
 // PAC grátis em todos os pedidos; SEDEX cobrado.
-export function frete(cep, units, tipo) {
+const NNE = { 4: 18.90, 5: 19.90, 6: 24.90 }; // unidade avulsa para Norte/Nordeste
+export function frete(cep, units, tipo, avulso = false) {
   const d = String(cep || '').replace(/\D/g, '');
   if (d.length !== 8) return null;
-  if (tipo !== 'SEDEX') return 0;
+  if (tipo !== 'SEDEX') return avulso && NNE[d[0]] ? NNE[d[0]] : 0;
   const w = Math.ceil(units * 0.06 * 1.2);
   return +((REG[d[0]] + Math.max(0, w - 1) * 4.5) * 1.75).toFixed(2);
 }

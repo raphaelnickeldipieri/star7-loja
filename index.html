@@ -282,20 +282,21 @@ function product(id){
  const add=()=>{const ex=cart.find(i=>i.p===id&&i.c===c&&i.q===q);ex?ex.n+=n:cart.push({p:id,c,q,n});save();};
  $('#add').onclick=()=>{add();$('#add').textContent='Adicionado ✓';setTimeout(()=>{const b=$('#add');if(b)b.textContent='Adicionar ao carrinho'},1400)};
  $('#now').onclick=()=>{add();location.hash='carrinho'};
- freteUI(()=>q*n, ()=>kit(q,p).u*q*n, ()=>isFree(p,q)?0:q*n);
+ freteUI(()=>q*n, ()=>kit(q,p).u*q*n, ()=>isFree(p,q)?0:q*n, ()=>q===1);
  draw();
 }
 
-function frete(cep,units,sub,paid=units){
+const NNE={4:18.90,5:19.90,6:24.90}; // frete da unidade avulsa para Norte/Nordeste
+function frete(cep,units,sub,paid=units,av=false){
  const d=cep.replace(/\D/g,''); if(d.length!==8)return null;
  const r=REG[d[0]], w=Math.ceil(units*0.06*1.2); // ~60g por placa + embalagem
  const pacAll=r[1]+Math.max(0,w-1)*4.5, sedex=pacAll*1.75, wp=Math.ceil(paid*0.06*1.2), pac=paid?r[1]+Math.max(0,wp-1)*4.5:0;
- const free=true; // frete PAC grátis em todos os pedidos
- return {reg:r[0],opts:[{n:'PAC',v:free?0:pac,d:`${r[2]+3} a ${r[3]+4} dias úteis`},{n:'SEDEX',v:sedex,d:`${r[2]} a ${r[3]} dias úteis`}]};
+ const cob=av&&NNE[d[0]]; // avulsa para N/NE paga frete
+ return {reg:r[0],opts:[{n:'PAC',v:cob?NNE[d[0]]:0,d:`${r[2]+3} a ${r[3]+4} dias úteis`},{n:'SEDEX',v:sedex,d:`${r[2]} a ${r[3]} dias úteis`}]};
 }
-function freteUI(units,sub,paid=units){
- const go=()=>{const f=frete($('#cep').value,units(),sub(),paid());
-  $('#frOut').innerHTML=!f?'<p class="note" style="margin-top:10px">Digite um CEP com 8 números.</p>':`<p class="note" style="margin:10px 0 0">Destino: ${f.reg}</p><div class="fr">${f.opts.map(o=>`<div><span><b>${o.n}</b> · ${o.d}</span><b>${o.v?brl(o.v):'Grátis'}</b></div>`).join('')}</div><p class="note" style="margin-top:8px">Frete PAC grátis para todo o Brasil. SEDEX opcional (valor estimado). Envio em até 2 dias úteis após o pagamento.</p>`;};
+function freteUI(units,sub,paid=units,av=()=>false){
+ const go=()=>{const f=frete($('#cep').value,units(),sub(),paid(),av());
+  $('#frOut').innerHTML=!f?'<p class="note" style="margin-top:10px">Digite um CEP com 8 números.</p>':`<p class="note" style="margin:10px 0 0">Destino: ${f.reg}</p><div class="fr">${f.opts.map(o=>`<div><span><b>${o.n}</b> · ${o.d}</span><b>${o.v?brl(o.v):'Grátis'}</b></div>`).join('')}</div><p class="note" style="margin-top:8px">Frete PAC grátis em todos os kits. Unidade avulsa: grátis para Sul, Sudeste e Centro-Oeste; Norte e Nordeste pagam frete reduzido. SEDEX opcional (valor estimado). Envio em até 2 dias úteis após o pagamento.</p>`;};
  $('#calc').onclick=go;$('#cep').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }
 
@@ -328,9 +329,10 @@ function cartView(){
   if(d.i)cart[d.i].n++;if(d.d){cart[d.d].n--;if(!cart[d.d].n)cart.splice(d.d,1)}if(d.r)cart.splice(d.r,1);
   save();cart.length?render():cartView()};
  $('#addSS').onchange=render;
- freteUI(units,sub,paidU);
+ const soAv=()=>cart.every(i=>i.q===1);
+ freteUI(units,sub,paidU,soAv);
  $('#ck').onsubmit=async e=>{e.preventDefault();
-  const f=frete($('#ckCep').value,units(),sub(),paidU()); if(!f){$('#ckOut').innerHTML='<p class="note">CEP de entrega inválido.</p>';return}
+  const f=frete($('#ckCep').value,units(),sub(),paidU(),soAv()); if(!f){$('#ckOut').innerHTML='<p class="note">CEP de entrega inválido.</p>';return}
   const o=f.opts.find(o=>o.n===$('#ckEnv').value),tot=sub()+o.v+(ss()?STARSITE:0);
   let txt=`Pedido Starsite Store\n${cart.map(i=>`- ${P(i.p).n} | ${i.c} | ${i.q===1?'1 un':'Kit '+i.q} x${i.n} = ${brl(kp(i).u*i.q*i.n)}`).join('\n')}${ss()?`\n- Assinatura Starsite: ${brl(STARSITE)}/mês`:''}\nFrete ${o.n}: ${o.v?brl(o.v):'Grátis'}\nTotal: ${brl(tot)}\nNome: ${$('#ckNome').value}\nWhatsApp: ${$('#ckTel').value}\nEndereço: ${$('#ckRua').value}, ${$('#ckNum').value} ${$('#ckComp').value} - ${$('#ckBairro').value}, ${$('#ckCidade').value}/${$('#ckUF').value} - CEP ${$('#ckCep').value}`;
   const metodo=document.querySelector('input[name=pm]:checked').value;
