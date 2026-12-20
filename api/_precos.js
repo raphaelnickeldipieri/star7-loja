@@ -1,5 +1,5 @@
-export const UNIT = { google: 34.90, pix: 34.90, whatsapp: 34.90, instagram: 34.90, cardapio: 34.90, quadrada: 24.90 };
-export const NOMES = { google: 'Placa Avaliação Google NFC', pix: 'Placa Pix NFC', whatsapp: 'Placa WhatsApp NFC', instagram: 'Placa Instagram NFC', cardapio: 'Placa Cardápio Digital NFC', quadrada: 'Placa Acrílica Avaliação Google NFC' };
+export const UNIT = { teste: 1.00, google: 34.90, pix: 34.90, whatsapp: 34.90, instagram: 34.90, cardapio: 34.90, quadrada: 24.90 };
+export const NOMES = { teste: 'Pedido de teste', google: 'Placa Avaliação Google NFC', pix: 'Placa Pix NFC', whatsapp: 'Placa WhatsApp NFC', instagram: 'Placa Instagram NFC', cardapio: 'Placa Cardápio Digital NFC', quadrada: 'Placa Acrílica Avaliação Google NFC' };
 export const DESC = { 1: 0, 10: 2, 50: 4, 100: 6 };
 export const FIXO = { pix: { 1: 39.90 } };
 export const STARSITE = 49.90;
@@ -17,7 +17,7 @@ export function montar(cart, starsite) {
   for (const i of cart) {
     if (!(i.p in UNIT) || !(i.q in DESC)) throw new Error('Produto inválido');
     const n = Math.max(1, Math.min(100, parseInt(i.n) || 1));
-    const unit = (FIXO[i.p] && FIXO[i.p][i.q]) || +(UNIT[i.p] - DESC[i.q]).toFixed(2), qtd = i.q * n;
+    const unit = i.p === 'teste' ? 1 : (FIXO[i.p] && FIXO[i.p][i.q]) || +(UNIT[i.p] - DESC[i.q]).toFixed(2), qtd = i.q * n;
     sub += unit * qtd; units += qtd;
     itens.push({ id: `${i.p}-${i.c}-${i.q}`, titulo: `${NOMES[i.p]} (${i.c}) - ${i.q === 1 ? '1 unidade' : 'Kit ' + i.q}${n > 1 ? ' x' + n : ''}`, qtd, unit });
   }
