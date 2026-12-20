@@ -162,7 +162,7 @@ const pic=(p,c)=>`<img src="img/${p.id}-${c}.jpg" alt="${p.n} ${COLORS[c].n}" lo
 function home(){
  app.innerHTML=`
  <section class="hero"><div class="wrap">
-  <div><span class="tag">Atacado para revendedores</span>
+  <div><span class="tag">Atacado para revendedores · frete grátis</span>
   <h1>Placas NFC que se vendem sozinhas.</h1>
   <p class="mute">Compre a partir de ${brl(28.90)} a unidade e revenda de R$ 80 a R$ 120. Junto com o Starsite, cada placa vira um cliente com mensalidade.</p>
   <div class="stats"><div><b>+2.000</b><span>clientes atendidos pelo sistema</span></div><div><b>até 3,4×</b><span>retorno por placa</span></div><div><b>6 modelos</b><span>de mesa e de porta</span></div><div><b>1 toque</b><span>sem app, sem QR</span></div></div>
@@ -287,12 +287,12 @@ function frete(cep,units,sub,paid=units){
  const d=cep.replace(/\D/g,''); if(d.length!==8)return null;
  const r=REG[d[0]], w=Math.ceil(units*0.06*1.2); // ~60g por placa + embalagem
  const pacAll=r[1]+Math.max(0,w-1)*4.5, sedex=pacAll*1.75, wp=Math.ceil(paid*0.06*1.2), pac=paid?r[1]+Math.max(0,wp-1)*4.5:0;
- const free=sub>=FRETE_GRATIS;
+ const free=true; // frete PAC grátis em todos os pedidos
  return {reg:r[0],opts:[{n:'PAC',v:free?0:pac,d:`${r[2]+3} a ${r[3]+4} dias úteis`},{n:'SEDEX',v:sedex,d:`${r[2]} a ${r[3]} dias úteis`}]};
 }
 function freteUI(units,sub,paid=units){
  const go=()=>{const f=frete($('#cep').value,units(),sub(),paid());
-  $('#frOut').innerHTML=!f?'<p class="note" style="margin-top:10px">Digite um CEP com 8 números.</p>':`<p class="note" style="margin:10px 0 0">Destino: ${f.reg}</p><div class="fr">${f.opts.map(o=>`<div><span><b>${o.n}</b> · ${o.d}</span><b>${o.v?brl(o.v):'Grátis'}</b></div>`).join('')}</div><p class="note" style="margin-top:8px">Valor estimado. Frete PAC grátis em pedidos acima de ${brl(FRETE_GRATIS)}. Envio em até 2 dias úteis após o pagamento.</p>`;};
+  $('#frOut').innerHTML=!f?'<p class="note" style="margin-top:10px">Digite um CEP com 8 números.</p>':`<p class="note" style="margin:10px 0 0">Destino: ${f.reg}</p><div class="fr">${f.opts.map(o=>`<div><span><b>${o.n}</b> · ${o.d}</span><b>${o.v?brl(o.v):'Grátis'}</b></div>`).join('')}</div><p class="note" style="margin-top:8px">Frete PAC grátis para todo o Brasil. SEDEX opcional (valor estimado). Envio em até 2 dias úteis após o pagamento.</p>`;};
  $('#calc').onclick=go;$('#cep').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }
 

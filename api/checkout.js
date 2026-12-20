@@ -13,7 +13,7 @@ function frete(cep, units, sub, tipo, paid = units) {
   const w = Math.ceil(units * 0.06 * 1.2);
   const pacAll = REG[d[0]][0] + Math.max(0, w - 1) * 4.5;
   if (tipo === 'SEDEX') return +(pacAll * 1.75).toFixed(2);
-  if (!paid) return 0;
+  return 0; // PAC grátis em todos os pedidos
   const wp = Math.ceil(paid * 0.06 * 1.2), pac = REG[d[0]][0] + Math.max(0, wp - 1) * 4.5;
   return sub >= FRETE_GRATIS ? 0 : +pac.toFixed(2);
 }
