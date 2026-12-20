@@ -31,7 +31,7 @@ export default async function handler(req, res) {
         platform: 'STAR7 Loja', tag: o.id
       };
       const j = await sf('/cart', body);
-      o.sf = { id: j.id || j.order?.id, status: j.status || 'pending', servico: body.service };
+      o.sf = { id: j.id || j.order?.id, status: j.status || 'pending', servico: body.service, valor: +(j.price ?? j.order?.price ?? 0) || null };
       await salvar(o);
       return res.status(200).json({ pedido: o, sf: j });
     }
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
     }
     if (acao === 'status') {
       const j = await sf(`/order/info/${encodeURIComponent(o.sf.id)}`, null, 'GET');
-      o.sf.status = j.status || o.sf.status;
+      o.sf.status = j.status || o.sf.status; if (j.price) o.sf.valor = +j.price;
       const rastreio = j.tracking || j.tracking_code;
       if (rastreio) o.rastreio = rastreio;
       await salvar(o);
