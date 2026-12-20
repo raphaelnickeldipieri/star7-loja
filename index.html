@@ -305,7 +305,7 @@ function cartView(){
   </div>
   <div><div class="box" style="margin-top:0"><h3>Frete</h3><div class="row"><input id="cep" inputmode="numeric" placeholder="Seu CEP" maxlength="9"><button class="btn dark" id="calc" style="flex:0 0 auto">Calcular</button></div><div id="frOut"></div></div>
    <div class="box"><h3>Resumo</h3><div class="sum" id="sum"></div>
-   <form id="ck" style="display:grid;gap:10px;margin-top:14px"><input id="ckNome" required placeholder="Nome completo" autocomplete="name"><input id="ckTel" required inputmode="tel" placeholder="WhatsApp com DDD" autocomplete="tel"><input id="ckCep" required inputmode="numeric" placeholder="CEP de entrega"><select id="ckEnv"><option>PAC</option><option>SEDEX</option></select><fieldset style="border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0"><legend style="font-weight:600;padding:0 6px">Forma de pagamento</legend>
+   <form id="ck" style="display:grid;gap:10px;margin-top:14px"><input id="ckNome" required placeholder="Nome completo" autocomplete="name"><input id="ckTel" required inputmode="tel" placeholder="WhatsApp com DDD" autocomplete="tel"><input id="ckEmail" type="email" placeholder="E-mail (para o comprovante)" autocomplete="email"><input id="ckCep" required inputmode="numeric" maxlength="9" placeholder="CEP de entrega" autocomplete="postal-code"><input id="ckRua" required placeholder="Rua / Avenida" autocomplete="address-line1"><div class="row" style="gap:10px"><input id="ckNum" required placeholder="Número" style="flex:1 1 90px"><input id="ckComp" placeholder="Complemento" style="flex:2 1 140px"></div><input id="ckBairro" required placeholder="Bairro"><div class="row" style="gap:10px"><input id="ckCidade" required placeholder="Cidade" style="flex:3 1 160px"><input id="ckUF" required maxlength="2" placeholder="UF" style="flex:1 1 60px"></div><select id="ckEnv"><option>PAC</option><option>SEDEX</option></select><fieldset style="border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0"><legend style="font-weight:600;padding:0 6px">Forma de pagamento</legend>
      <label class="pm"><input type="radio" name="pm" id="pmPix" value="pix" checked> <span><b>Pix</b><small>Aprovação na hora</small></span></label>
      <label class="pm"><input type="radio" name="pm" value="credito"> <span><b>Cartão de crédito</b><small>Até 12x</small><span class="brands">${['Visa','Mastercard','Elo','Hipercard','Amex'].map(b=>`<i>${b}</i>`).join('')}</span></span></label>
      <label class="pm"><input type="radio" name="pm" value="debito"> <span><b>Cartão de débito</b><small>Pagamento à vista</small></span></label>
@@ -328,23 +328,27 @@ function cartView(){
  $('#ck').onsubmit=async e=>{e.preventDefault();
   const f=frete($('#ckCep').value,units(),sub(),paidU()); if(!f){$('#ckOut').innerHTML='<p class="note">CEP de entrega inválido.</p>';return}
   const o=f.opts.find(o=>o.n===$('#ckEnv').value),tot=sub()+o.v+(ss()?STARSITE:0);
-  const txt=`Pedido Starsite Store\n${cart.map(i=>`- ${P(i.p).n} | ${i.c} | ${i.q===1?'1 un':'Kit '+i.q} x${i.n} = ${brl(kp(i).u*i.q*i.n)}`).join('\n')}${ss()?`\n- Assinatura Starsite: ${brl(STARSITE)}/mês`:''}\nFrete ${o.n}: ${o.v?brl(o.v):'Grátis'}\nTotal: ${brl(tot)}\nNome: ${$('#ckNome').value}\nWhatsApp: ${$('#ckTel').value}\nCEP: ${$('#ckCep').value}`;
+  let txt=`Pedido Starsite Store\n${cart.map(i=>`- ${P(i.p).n} | ${i.c} | ${i.q===1?'1 un':'Kit '+i.q} x${i.n} = ${brl(kp(i).u*i.q*i.n)}`).join('\n')}${ss()?`\n- Assinatura Starsite: ${brl(STARSITE)}/mês`:''}\nFrete ${o.n}: ${o.v?brl(o.v):'Grátis'}\nTotal: ${brl(tot)}\nNome: ${$('#ckNome').value}\nWhatsApp: ${$('#ckTel').value}\nEndereço: ${$('#ckRua').value}, ${$('#ckNum').value} ${$('#ckComp').value} - ${$('#ckBairro').value}, ${$('#ckCidade').value}/${$('#ckUF').value} - CEP ${$('#ckCep').value}`;
   const metodo=document.querySelector('input[name=pm]:checked').value;
-  if(metodo!=='pix'){
-   if(!/vercel\.app$|star7/.test(location.hostname)){$('#ckOut').innerHTML=`<div class="box" style="background:var(--soft)"><h3>Pagamento no cartão e boleto</h3><p class="mute">Esta é a prévia da loja. Para pagar no cartão, débito ou boleto, use a loja oficial:</p><a class="btn pri" style="width:100%" href="https://star7-loja.vercel.app" target="_blank" rel="noopener">Abrir star7-loja.vercel.app</a></div>`;return}
-   const btn=$('#ck button.pri'); btn.disabled=true; btn.textContent='Abrindo pagamento seguro…';
+  const online=/vercel\.app$|star7/.test(location.hostname);
+  if(metodo!=='pix'&&!online){$('#ckOut').innerHTML=`<div class="box" style="background:var(--soft)"><h3>Pagamento no cartão e boleto</h3><p class="mute">Esta é a prévia da loja. Para pagar no cartão, débito ou boleto, use a loja oficial:</p><a class="btn pri" style="width:100%" href="https://star7-loja.vercel.app" target="_blank" rel="noopener">Abrir star7-loja.vercel.app</a></div>`;return}
+  let pedId='PED'+Date.now().toString(36).toUpperCase(), totF=tot;
+  if(online){
+   const btn=$('#ck button.pri'); btn.disabled=true; btn.textContent=metodo==='pix'?'Gerando Pix…':'Abrindo pagamento seguro…';
    try{
-    const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cart,cep:$('#ckCep').value,envio:$('#ckEnv').value,nome:$('#ckNome').value,tel:$('#ckTel').value,starsite:ss(),metodo})});
-    const j=await r.json(); if(!r.ok||!j.url) throw new Error(j.error||'erro');
-    try{localStorage.setItem('ss_pedido',txt)}catch(e){}
-    location.href=j.url;
-   }catch(err){btn.disabled=false;btn.textContent='Finalizar compra';$('#ckOut').innerHTML=`<p class="note">Não foi possível abrir o pagamento (${String(err.message).replace(/</g,'')}). Tente de novo ou pague com Pix.</p>`}
-   return;
+    const end={cep:$('#ckCep').value,rua:$('#ckRua').value,num:$('#ckNum').value,comp:$('#ckComp').value,bairro:$('#ckBairro').value,cidade:$('#ckCidade').value,uf:$('#ckUF').value};
+    const r=await fetch('/api/pedido',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cart,end,envio:$('#ckEnv').value,nome:$('#ckNome').value,tel:$('#ckTel').value,email:$('#ckEmail').value,starsite:ss(),metodo})});
+    const j=await r.json(); if(!r.ok) throw new Error(j.error||'erro');
+    pedId=j.id; totF=j.total;
+    if(metodo!=='pix'){try{localStorage.setItem('ss_pedido',txt+'\nPedido nº '+j.id)}catch(e){} location.href=j.url; return}
+    btn.disabled=false; btn.textContent='Finalizar compra';
+   }catch(err){const btn=$('#ck button.pri');btn.disabled=false;btn.textContent='Finalizar compra';$('#ckOut').innerHTML=`<p class="note">Não foi possível concluir (${String(err.message).replace(/</g,'')}). Tente de novo.</p>`;return}
   }
-  const pix=pixPayload(tot,'PED'+Date.now().toString(36).toUpperCase());
+  const tot2=totF; txt=txt+'\nPedido nº '+pedId;
+  const pix=pixPayload(tot2,pedId);
   const qr=qrcode(0,'M');qr.addData(pix);qr.make();
   const txt2=txt+'\nPagamento: Pix (comprovante em anexo)';
-  $('#ckOut').innerHTML=`<div class="box" style="background:var(--soft)"><h3>Pague com Pix · ${brl(tot)}</h3>
+  $('#ckOut').innerHTML=`<div class="box" style="background:var(--soft)"><h3>Pague com Pix · ${brl(tot2)}</h3><p class="note" style="margin:0">Pedido nº ${pedId}</p>
    <div style="background:#fff;border-radius:14px;padding:12px;max-width:240px;margin:10px auto">${qr.createSvgTag({cellSize:5,margin:2,scalable:true})}</div>
    <p class="note" style="text-align:center;margin:0 0 10px">Recebedor: ${PIX_NOME_VITRINE} · no app do banco aparece ${PIX_TITULAR}</p>
    <button class="btn pri" style="width:100%" id="cpPix">Copiar Pix copia e cola</button>
@@ -353,6 +357,7 @@ function cartView(){
    <p class="note" style="margin-top:8px">WhatsApp: (14) 99722-1281</p></div>`;
   $('#cpPix').onclick=async()=>{try{await navigator.clipboard.writeText(pix);$('#cpPix').textContent='Copiado ✓'}catch(e){$('#cpPix').textContent='Selecione o código abaixo';$('#ckOut').insertAdjacentHTML('beforeend',`<textarea readonly style="width:100%;margin-top:8px;font:13px monospace">${pix}</textarea>`)}};
  };
+ $('#ckCep').addEventListener('blur',async()=>{const c=$('#ckCep').value.replace(/\D/g,'');if(c.length!==8)return;try{const j=await (await fetch(`https://viacep.com.br/ws/${c}/json/`)).json();if(j.erro)return;if(!$('#ckRua').value)$('#ckRua').value=j.logradouro||'';if(!$('#ckBairro').value)$('#ckBairro').value=j.bairro||'';$('#ckCidade').value=j.localidade||'';$('#ckUF').value=j.uf||''}catch(e){}});
  render();
 }
 

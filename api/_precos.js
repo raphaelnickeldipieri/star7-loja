@@ -1,0 +1,27 @@
+export const UNIT = { google: 34.90, pix: 34.90, whatsapp: 34.90, instagram: 34.90, cardapio: 34.90, quadrada: 24.90 };
+export const NOMES = { google: 'Placa Avaliação Google NFC', pix: 'Placa Pix NFC', whatsapp: 'Placa WhatsApp NFC', instagram: 'Placa Instagram NFC', cardapio: 'Placa Cardápio Digital NFC', quadrada: 'Placa Acrílica Avaliação Google NFC' };
+export const DESC = { 1: 0, 10: 2, 50: 4, 100: 6 };
+export const FIXO = { pix: { 1: 39.90 } };
+export const STARSITE = 49.90;
+const REG = { 0: 20, 1: 18, 2: 24, 3: 24, 4: 30, 5: 32, 6: 38, 7: 30, 8: 24, 9: 26 };
+// PAC grátis em todos os pedidos; SEDEX cobrado.
+export function frete(cep, units, tipo) {
+  const d = String(cep || '').replace(/\D/g, '');
+  if (d.length !== 8) return null;
+  if (tipo !== 'SEDEX') return 0;
+  const w = Math.ceil(units * 0.06 * 1.2);
+  return +((REG[d[0]] + Math.max(0, w - 1) * 4.5) * 1.75).toFixed(2);
+}
+export function montar(cart, starsite) {
+  const itens = []; let sub = 0, units = 0;
+  for (const i of cart) {
+    if (!(i.p in UNIT) || !(i.q in DESC)) throw new Error('Produto inválido');
+    const n = Math.max(1, Math.min(100, parseInt(i.n) || 1));
+    const unit = (FIXO[i.p] && FIXO[i.p][i.q]) || +(UNIT[i.p] - DESC[i.q]).toFixed(2), qtd = i.q * n;
+    sub += unit * qtd; units += qtd;
+    itens.push({ id: `${i.p}-${i.c}-${i.q}`, titulo: `${NOMES[i.p]} (${i.c}) - ${i.q === 1 ? '1 unidade' : 'Kit ' + i.q}${n > 1 ? ' x' + n : ''}`, qtd, unit });
+  }
+  if (!itens.length) throw new Error('Carrinho vazio');
+  if (starsite) { itens.push({ id: 'starsite', titulo: 'Assinatura Starsite (1º mês)', qtd: 1, unit: STARSITE }); sub += STARSITE; }
+  return { itens, sub: +sub.toFixed(2), units };
+}

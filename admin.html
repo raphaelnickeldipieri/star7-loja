@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel de pedidos · STAR7</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f6,#0c1113);--card:light-dark(#fff,#151c1f);--line:light-dark(#e3e9e9,#243034);--ink:light-dark(#0b1214,#eef4f4);--mute:light-dark(#5b6a6d,#9db0b3);--ac:#12c4a4;--grad:linear-gradient(120deg,#12c4a4,#36d27c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;margin:0 0 .3em}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px}
+button,input,select{font:inherit;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+button{cursor:pointer;font-weight:600}.pri{background:var(--grad);border:0;color:#04211b}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi b{display:block;font:700 26px "Space Grotesk"}.kpi span{color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tabs button[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}
+.ped{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:16px}
+@media(max-width:820px){.ped{grid-template-columns:minmax(0,1fr)}}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px}
+.aguardando{background:#fff3cd;color:#7a5600}.pago{background:#d1f7e9;color:#07614f}.enviado{background:#dbe8ff;color:#1f3f9e}.cancelado,.recusado{background:#fde2e2;color:#8f1d1d}
+.mute{color:var(--mute)}ul{margin:6px 0;padding-left:18px}
+.acts{display:flex;flex-direction:column;gap:8px;min-width:190px}
+#login{max-width:360px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:12px}
+</style>
+</head>
+<body>
+<form id="login"><h2>Painel STAR7</h2><p class="mute" style="margin:0">Acesso só do dono da loja.</p><input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required><button class="pri">Entrar</button><p id="lerr" class="mute"></p></form>
+<div class="wrap" id="app" hidden>
+ <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><h1>Pedidos</h1><div style="display:flex;gap:8px"><button id="atual">Atualizar</button><button id="sair">Sair</button></div></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="tabs" id="tabs"></div>
+ <input id="busca" type="search" placeholder="Buscar por nome, nº do pedido, cidade…" style="width:100%;margin-bottom:12px">
+ <div id="lista"></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s), brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MET={pix:'Pix',credito:'Cartão de crédito',debito:'Cartão de débito',boleto:'Boleto'};
+const ST={aguardando:'Aguardando pagamento',pago:'Pago · a enviar',enviado:'Enviado',cancelado:'Cancelado',recusado:'Recusado'};
+let senha='',pedidos=[],filtro='pago';
+try{senha=sessionStorage.getItem('adm')||''}catch(e){}
+async function api(method,body){const r=await fetch('/api/admin',{method,headers:{'x-senha':senha,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Erro');return j}
+async function carregar(){try{pedidos=(await api('GET')).pedidos;$('#login').hidden=true;$('#app').hidden=false;draw()}catch(e){$('#login').hidden=false;$('#app').hidden=true;$('#lerr').textContent=senha?e.message:''}}
+function draw(){
+ const pagos=pedidos.filter(p=>p.status==='pago'||p.status==='enviado'), hoje=new Date();hoje.setHours(0,0,0,0);
+ const mes=new Date(hoje.getFullYear(),hoje.getMonth(),1).getTime();
+ const fat=pagos.reduce((a,p)=>a+p.total,0), fatMes=pagos.filter(p=>(p.pagoEm||p.criado)>=mes).reduce((a,p)=>a+p.total,0);
+ const cont=s=>pedidos.filter(p=>p.status===s).length;
+ $('#kpis').innerHTML=[['Faturado no mês',brl(fatMes)],['Faturado total',brl(fat)],['A enviar',cont('pago')],['Aguardando pagamento',cont('aguardando')],['Enviados',cont('enviado')],['Placas vendidas',pagos.reduce((a,p)=>a+p.itens.filter(i=>i.id!=='starsite').reduce((b,i)=>b+i.qtd,0),0)]].map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${v}</b></div>`).join('');
+ const F=[['pago','A enviar'],['aguardando','Aguardando pagamento'],['enviado','Enviados'],['todos','Todos'],['cancelado','Cancelados']];
+ $('#tabs').innerHTML=F.map(([k,l])=>`<button data-f="${k}" aria-pressed="${filtro===k}">${l} (${k==='todos'?pedidos.length:cont(k)})</button>`).join('');
+ const q=$('#busca').value.toLowerCase();
+ const L=pedidos.filter(p=>(filtro==='todos'||p.status===filtro||(filtro==='cancelado'&&p.status==='recusado'))&&(!q||JSON.stringify([p.id,p.cliente,p.end]).toLowerCase().includes(q)));
+ $('#lista').innerHTML=L.length?L.map(p=>{const e=p.end||{},c=p.cliente||{},tel=String(c.tel||'').replace(/\D/g,'');
+  const end=`${e.rua||''}, ${e.num||''} ${e.comp||''} - ${e.bairro||''}, ${e.cidade||''}/${e.uf||''} - CEP ${e.cep||''}`;
+  return `<div class="ped"><div><h3>#${esc(p.id)} <span class="st ${esc(p.status)}">${ST[p.status]||esc(p.status)}</span></h3>
+   <div class="mute">${new Date(p.criado).toLocaleString('pt-BR')} · ${MET[p.metodo]||esc(p.metodo)}${p.mp&&p.mp.parcelas>1?' · '+p.mp.parcelas+'x':''} · ${esc(p.envio)}</div>
+   <ul>${p.itens.map(i=>`<li>${esc(i.titulo)} — ${i.qtd} un · ${brl(i.unit*i.qtd)}</li>`).join('')}</ul>
+   <b>Total ${brl(p.total)}</b>${p.frete?` <span class="mute">(frete ${brl(p.frete)})</span>`:' <span class="mute">(frete grátis)</span>'}${p.mp&&p.mp.liquido?` <span class="mute">· líquido MP ${brl(p.mp.liquido)}</span>`:''}${p.rastreio?`<div>Rastreio: <b>${esc(p.rastreio)}</b></div>`:''}</div>
+   <div><b>${esc(c.nome)}</b><div class="mute">${esc(c.email)}</div><div>${esc(end)}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-copy="${esc(c.nome+'\n'+end)}">Copiar endereço</button>${tel?`<a href="https://wa.me/55${esc(tel.replace(/^55/,''))}" target="_blank" rel="noopener"><button type="button">WhatsApp</button></a>`:''}</div></div>
+   <div class="acts">${p.status==='aguardando'?`<button class="pri" data-a="pago" data-id="${esc(p.id)}">Confirmar pagamento</button>`:''}${p.status==='pago'?`<input placeholder="Código de rastreio" id="r-${esc(p.id)}"><button class="pri" data-a="enviado" data-id="${esc(p.id)}">Marcar como enviado</button>`:''}${p.status!=='cancelado'&&p.status!=='enviado'?`<button data-a="cancelado" data-id="${esc(p.id)}">Cancelar</button>`:''}${p.status==='cancelado'?`<button data-a="aguardando" data-id="${esc(p.id)}">Reabrir</button>`:''}</div></div>`}).join(''):'<p class="mute">Nenhum pedido aqui.</p>';
+}
+$('#login').addEventListener('submit',e=>{e.preventDefault();senha=$('#senha').value;try{sessionStorage.setItem('adm',senha)}catch(e){}carregar()});
+$('#sair').onclick=()=>{senha='';try{sessionStorage.removeItem('adm')}catch(e){}location.reload()};
+$('#atual').onclick=carregar;$('#busca').oninput=draw;
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;draw()}};
+$('#lista').onclick=async e=>{const c=e.target.closest('[data-copy]');if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Copiado ✓'}catch(x){}return}
+ const b=e.target.closest('[data-a]');if(!b)return;b.disabled=true;
+ try{const r=$('#r-'+b.dataset.id);const j=await api('POST',{id:b.dataset.id,acao:b.dataset.a,rastreio:r&&r.value});pedidos=pedidos.map(p=>p.id===j.pedido.id?j.pedido:p);draw()}catch(x){b.disabled=false;alert(x.message)}};
+if(senha)carregar();
+setInterval(()=>{if(senha&&!$('#app').hidden)carregar()},60000);
+}
+</script>
+</body>
+</html>
