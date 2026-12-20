@@ -117,6 +117,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:12px 10px;border-bottom:
 .sim input[type=range]{padding:0;min-height:30px;accent-color:var(--ac)}
 .big{font:700 clamp(32px,5vw,46px) "Space Grotesk";background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .cart li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.mp{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}.mpb{flex:none;background:#00b1ea;color:#fff;font:600 13px Inter;border-radius:8px;padding:6px 10px;letter-spacing:-.2px}.mpb b{font-weight:800}
 .pm{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.pm input{width:20px;min-height:20px;margin-top:3px;accent-color:var(--ac)}.pm small{display:block;color:var(--mute);font-size:13px}.brands{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.brands i{font:600 12px Inter;font-style:normal;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
 .cart ul{list-style:none;margin:0;padding:0}.cart .th{width:72px;height:72px;border-radius:12px;overflow:hidden;background:var(--soft)}
 .cart .th svg,.cart .th img{width:100%;height:100%;object-fit:cover}
@@ -311,11 +312,14 @@ function cartView(){
      <label class="pm"><input type="radio" name="pm" value="debito"> <span><b>Cartão de débito</b><small>Pagamento à vista</small></span></label>
      <label class="pm"><input type="radio" name="pm" value="boleto"> <span><b>Boleto</b><small>Compensa em até 3 dias úteis</small></span></label>
     </fieldset>
+    <div id="ckInfo" class="box" style="margin:0;background:var(--soft)"></div>
+    <div class="mp"><span class="mpb">mercado<b>pago</b></span><span>Pagamento seguro processado pelo Mercado Pago · Pix direto na conta STAR7</span></div>
     <button class="btn pri">Finalizar compra</button></form>
    <div id="ckOut"></div></div></div>
  </div></div>`;
  const ss=()=>$('#addSS').checked;
  const render=()=>{
+  const ci=document.getElementById('ckInfo');if(ci)ci.innerHTML=`<b>Seu pedido</b><ul style="margin:6px 0;padding-left:18px;font-size:14px">${cart.map(i=>`<li>${P(i.p).n} · ${COLORS[i.c]?COLORS[i.c].n:i.c} · ${i.q===1?'1 unidade':'Kit '+i.q}${i.n>1?' x'+i.n:''} — ${brl(kp(i).u*i.q*i.n)}</li>`).join('')}</ul><div style="display:flex;justify-content:space-between"><span>Frete PAC</span><b>Grátis</b></div><div style="display:flex;justify-content:space-between;font:700 18px 'Space Grotesk'"><span>Total</span><span>${brl(sub()+(ss()?STARSITE:0))}</span></div><p class="note" style="margin:6px 0 0">Envio em até 2 dias úteis após a confirmação do pagamento. Código de rastreio pelo WhatsApp.</p>`;
   $('#lst').innerHTML=cart.map((i,x)=>{const p=P(i.p),k=kp(i);return `<li><div class="th">${pic(p,i.c)}</div><div><b>${p.n}</b><div class="mute" style="font-size:14px">${COLORS[i.c].n} · ${i.q===1?'1 unidade':'Kit '+i.q} · ${brl(k.u)}/un</div><div class="qty" style="margin-top:6px"><button data-d="${x}" aria-label="Menos">−</button><span>${i.n}</span><button data-i="${x}" aria-label="Mais">+</button></div></div><div style="text-align:right"><b>${brl(k.u*i.q*i.n)}</b><br><button data-r="${x}" style="border:0;min-height:36px;padding:0;color:var(--mute);background:none;font-weight:500">Remover</button></div></li>`}).join('');
   const s=sub(),eco=cart.reduce((a,i)=>a+Math.max(0,P(i.p).unit-kp(i).u)*i.q*i.n,0);
   $('#sum').innerHTML=`<div><span>${units()} placas</span><span>${brl(s)}</span></div>${eco?`<div class="save"><span>Economia nos kits</span><span>−${brl(eco)}</span></div>`:''}${ss()?`<div><span>Starsite (1º mês)</span><span>${brl(STARSITE)}</span></div>`:''}<div class="mute"><span>Frete</span><span>calcule acima</span></div><div class="tot"><span>Total</span><span>${brl(s+(ss()?STARSITE:0))}</span></div><div class="note">Revenda estimada: ${brl(units()*80)} a ${brl(units()*120)}</div>`;
