@@ -15,6 +15,12 @@ export default async function handler(req, res) {
   if (!temDB()) return res.status(500).json({ error: 'Banco não conectado' });
   try {
     const { id, acao = 'gerar', servico = 1, doc } = req.body || {};
+    if (acao === 'cotar') {
+      const { cep, qtd = 1 } = req.body;
+      const peso = Math.max(0.3, +(qtd * 0.08 + 0.1).toFixed(2)), altura = Math.min(60, Math.max(4, Math.ceil(qtd / 5) * 2 + 2));
+      const j = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(cep).replace(/\D/g, '') }, services: '1,2,17', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: { height: altura, width: 16, length: 22, weight: peso } });
+      return res.status(200).json({ peso, altura, cotacao: j });
+    }
     const o = await ler(id); if (!o) return res.status(404).json({ error: 'Pedido não encontrado' });
     if (acao === 'gerar') {
       const qtd = o.itens.filter(i => i.id !== 'starsite').reduce((a, i) => a + i.qtd, 0);
