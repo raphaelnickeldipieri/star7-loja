@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   if (!process.env.SUPERFRETE_TOKEN) return res.status(500).json({ error: 'Token SuperFrete não configurado' });
   if (!temDB()) return res.status(500).json({ error: 'Banco não conectado' });
   try {
-    const { id, acao = 'gerar', servico = 1 } = req.body || {};
+    const { id, acao = 'gerar', servico = 1, doc } = req.body || {};
     const o = await ler(id); if (!o) return res.status(404).json({ error: 'Pedido não encontrado' });
     if (acao === 'gerar') {
       const qtd = o.itens.filter(i => i.id !== 'starsite').reduce((a, i) => a + i.qtd, 0);
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
       const e = o.end || {};
       const body = {
         from: REM,
-        to: { name: o.cliente.nome, address: e.rua, number: e.num || 'S/N', complement: e.comp || '', district: e.bairro || 'Centro', city: e.cidade, state_abbr: (e.uf || '').toUpperCase(), postal_code: String(e.cep || '').replace(/\D/g, ''), email: o.cliente.email || undefined },
+        to: { name: o.cliente.nome, address: e.rua, number: e.num || 'S/N', complement: e.comp || '', district: e.bairro || 'Centro', city: e.cidade, state_abbr: (e.uf || '').toUpperCase(), postal_code: String(e.cep || '').replace(/\D/g, ''), email: o.cliente.email || undefined, document: String(o.cliente.doc || doc || '').replace(/\D/g, '') },
         service: Number(servico) || 1,
         products: o.itens.filter(i => i.id !== 'starsite').map(i => ({ name: i.titulo.slice(0, 60), quantity: i.qtd, unitary_value: i.unit })),
         volumes: { height: altura, width: 16, length: 22, weight: peso },

@@ -7,6 +7,8 @@ export default async function handler(req, res) {
   try {
     const b = req.body || {};
     const { itens, sub, units } = montar(b.cart || [], !!b.starsite);
+    const docN = String(b.doc || '').replace(/\D/g, '');
+    if (docN.length !== 11 && docN.length !== 14) return res.status(400).json({ error: 'Informe um CPF ou CNPJ válido' });
     const envio = b.envio === 'SEDEX' ? 'SEDEX' : 'PAC';
     const fr = frete(b.end?.cep, units, envio);
     if (fr === null) return res.status(400).json({ error: 'CEP inválido' });
@@ -15,7 +17,7 @@ export default async function handler(req, res) {
     const e = b.end || {};
     const pedido = {
       id, criado: Date.now(), status: 'aguardando', metodo, envio, frete: fr, sub, total: +(sub + fr).toFixed(2), itens,
-      cliente: { nome: s(b.nome, 80), tel: s(b.tel, 20), email: s(b.email, 80) },
+      cliente: { nome: s(b.nome, 80), tel: s(b.tel, 20), email: s(b.email, 80), doc: s(b.doc, 18).replace(/\D/g, '') },
       end: { cep: s(e.cep, 9), rua: s(e.rua), num: s(e.num, 10), comp: s(e.comp, 60), bairro: s(e.bairro, 60), cidade: s(e.cidade, 60), uf: s(e.uf, 2) }
     };
     if (metodo !== 'pix') {
