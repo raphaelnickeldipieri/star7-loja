@@ -9,9 +9,6 @@ export default async function handler(req, res) {
     const { itens, sub, units } = montar(b.cart || [], !!b.starsite);
     const docN = String(b.doc || '').replace(/\D/g, '');
     if (docN.length !== 11 && docN.length !== 14) return res.status(400).json({ error: 'Informe um CPF ou CNPJ válido' });
-    if (temDB()) { const est = await lerEstoque(), need = {};
-      for (const i of itens) { if (i.mix) i.mix.forEach(m => need[`${m.p}-${m.c}`] = (need[`${m.p}-${m.c}`] || 0) + m.n); else if (i.id !== 'starsite') { const [a, c] = i.id.split('-'); need[`${a}-${c}`] = (need[`${a}-${c}`] || 0) + i.qtd; } }
-      for (const [k, v] of Object.entries(need)) if (k in est && est[k] < v) return res.status(400).json({ error: `Estoque insuficiente (${k}: ${est[k]} disponível)` }); }
     const envio = 'PAC';
     const fr = frete(b.end?.cep, units, envio, (b.cart || []).every(i => +i.q === 1));
     if (fr === null) return res.status(400).json({ error: 'CEP inválido' });

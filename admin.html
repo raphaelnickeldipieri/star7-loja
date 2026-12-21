@@ -41,9 +41,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-off
 <body>
 <form id="login"><h2>Painel STAR7</h2><p class="mute" style="margin:0">Acesso só do dono da loja.</p><input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required><button class="pri">Entrar</button><p id="lerr" class="mute"></p></form>
 <div class="wrap" id="app" hidden>
- <div class="top"><h1>Pedidos</h1><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sync" id="sync"></span><button id="btnEst">Estoque</button><button id="atual" class="pri">Sincronizar agora</button><button id="sair">Sair</button></div></div>
+ <div class="top"><h1>Pedidos</h1><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sync" id="sync"></span><button id="atual" class="pri">Sincronizar agora</button><button id="sair">Sair</button></div></div>
  <div class="tools"><a href="https://www.mercadopago.com.br/activities" target="_blank" rel="noopener">Mercado Pago · vendas</a><a href="https://web.superfrete.com/#/minhas-etiquetas" target="_blank" rel="noopener">SuperFrete · pagar etiquetas</a><a href="https://star7-loja.vercel.app" target="_blank" rel="noopener">Ver loja</a><span class="mute" id="sfSaldo" style="font-size:13px;align-self:center"></span></div>
- <div id="estBox" hidden style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0"><h3>Estoque</h3><p class="mute" style="margin:0 0 10px;font-size:13px">Deixe em branco para não controlar aquele item. O estoque baixa sozinho quando o pagamento é confirmado e volta se o pedido for cancelado. Itens com 0 aparecem como esgotados na loja.</p><div id="estGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px"></div><button class="pri" id="estSalvar" style="margin-top:10px">Salvar estoque</button></div>
  <div class="kpis" id="kpis"></div>
  <div class="flow" id="flow"></div>
  <div class="bar" id="bulk"></div>
@@ -61,7 +60,6 @@ const SFST={pending:'etiqueta gerada · falta pagar no SuperFrete',released:'eti
 const etapa=p=>p.status==='cancelado'?'cancelado':p.status==='recusado'?'recusado':p.status==='enviado'?'enviado':p.status==='aguardando'?'aguardando':p.sf&&p.sf.status!=='canceled'?'envio':'confirmado';
 const ETAPAS=[['todos','Pedidos emitidos',''],['aguardando','Aguardando pagamento','Pix: confirmar'],['confirmado','Pagamento confirmado','gerar etiqueta'],['envio','Aguardando envio','imprimir e postar'],['enviado','Enviados','a caminho'],['recusado','Recusados / cancelados','']];
 const CUSTO_PLACA=12; // custo por placa para o lucro estimado
-const SKUS=[['google','preto'],['google','branco'],['pix','preto'],['pix','branco'],['pix','tiffany'],['whatsapp','preto'],['whatsapp','branco'],['instagram','preto'],['instagram','branco'],['cardapio','branco'],['cardapio','preto'],['quadrada','azul'],['quadrada','preto']];
 let estoque={};
 let senha='',pedidos=[],filtro='confirmado',sel=new Set(),saldoSF=null,ult=0;
 try{senha=sessionStorage.getItem('adm')||''}catch(e){}
@@ -116,10 +114,8 @@ async function etiquetas(acao,ids){
 $('#login').addEventListener('submit',e=>{e.preventDefault();senha=$('#senha').value;try{sessionStorage.setItem('adm',senha)}catch(x){}carregar()});
 $('#sair').onclick=()=>{senha='';try{sessionStorage.removeItem('adm')}catch(e){}location.reload()};
 $('#atual').onclick=carregar;
-const nomeSku=k=>{const[p,c]=k.split('-');return({google:'Google',pix:'Pix',whatsapp:'WhatsApp',instagram:'Instagram',cardapio:'Cardápio',quadrada:'Acrílica quadrada'}[p]||p)+' · '+c};
-function drawEst(){$('#estGrid').innerHTML=SKUS.map(([p,c])=>{const k=p+'-'+c,v=k in estoque?estoque[k]:'';return `<label style="display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px"><span>${nomeSku(k)}${v===0?' <b style="color:#c0392b">esgotado</b>':v!==''&&v<10?' <b style="color:#b7791f">baixo</b>':''}</span><input data-est="${k}" type="number" min="0" inputmode="numeric" value="${v}" style="width:90px"></label>`}).join('')}
-$('#btnEst').onclick=()=>{$('#estBox').hidden=!$('#estBox').hidden;drawEst()};
-$('#estSalvar').onclick=async()=>{const e={};document.querySelectorAll('[data-est]').forEach(i=>e[i.dataset.est]=i.value);try{const j=await call('/api/estoque','POST',{estoque:e});estoque=j.estoque;drawEst();toast('Estoque salvo')}catch(x){toast(x.message)}};$('#busca').oninput=draw;
+
+$('#busca').oninput=draw;
 $('#flow').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;sel.clear();draw()}};
 $('#bulk').onclick=async e=>{const b=e.target.closest('[data-bulk]');if(!b)return;b.disabled=true;b.textContent='Aguarde…';try{await etiquetas(b.dataset.bulk,[...sel])}catch(x){toast(x.message)}draw()};
 $('#bulk').onchange=e=>{if(e.target.id==='selAll'){const L=[...document.querySelectorAll('[data-sel]')].map(x=>x.dataset.sel);e.target.checked?L.forEach(i=>sel.add(i)):sel.clear();draw()}};
