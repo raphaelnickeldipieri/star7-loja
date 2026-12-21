@@ -2,6 +2,13 @@
 import { ler, salvar, temDB } from './_db.js';
 const SF = 'https://api.superfrete.com/api/v0';
 const REM = { name: 'STAR7 Produtos Digitais', address: 'Rua Henrique Hunzicker', number: '4-69', district: 'Centro', city: 'Bauru', state_abbr: 'SP', postal_code: '17032340' };
+// caixa e peso aproximados por quantidade de placas (~70 g cada)
+export function pacote(qtd) {
+  if (qtd <= 1) return { height: 3, width: 11, length: 16, weight: 0.1 };
+  if (qtd <= 3) return { height: 5, width: 12, length: 17, weight: +(qtd * 0.07 + 0.05).toFixed(2) };
+  if (qtd <= 10) return { height: 10, width: 16, length: 22, weight: +(qtd * 0.07 + 0.1).toFixed(2) };
+  return { height: Math.min(60, Math.ceil(qtd / 10) * 5 + 5), width: 22, length: 30, weight: +(qtd * 0.07 + 0.3).toFixed(2) };
+}
 const sf = async (path, body, method = 'POST') => {
   const r = await fetch(SF + path, { method, headers: { Authorization: `Bearer ${process.env.SUPERFRETE_TOKEN}`, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'STAR7 Loja' }, body: body ? JSON.stringify(body) : undefined });
   const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = { raw: t }; }
@@ -16,10 +23,10 @@ export default async function handler(req, res) {
   try {
     const { id, acao = 'gerar', servico = 1, doc } = req.body || {};
     if (acao === 'cotar') {
-      const { cep, qtd = 1 } = req.body;
-      const peso = Math.max(0.3, +(qtd * 0.08 + 0.1).toFixed(2)), altura = Math.min(60, Math.max(4, Math.ceil(qtd / 5) * 2 + 2));
-      const j = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(cep).replace(/\D/g, '') }, services: '1,2,17', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: { height: altura, width: 16, length: 22, weight: peso } });
-      return res.status(200).json({ peso, altura, cotacao: j });
+      const { cep, qtd = 1, pkg } = req.body;
+      const p = pkg || pacote(+qtd);
+      const j = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(cep).replace(/\D/g, '') }, services: '1,2,17', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: p });
+      return res.status(200).json({ pacote: p, cotacao: j });
     }
     if (acao === 'imprimirLote') {
       const ids = [];
@@ -31,13 +38,12 @@ export default async function handler(req, res) {
     const o = await ler(id); if (!o) return res.status(404).json({ error: 'Pedido não encontrado' });
     if (acao === 'gerar') {
       const qtd = o.itens.filter(i => i.id !== 'starsite').reduce((a, i) => a + i.qtd, 0);
-      const peso = Math.max(0.3, +(qtd * 0.08 + 0.1).toFixed(2));
-      const altura = Math.min(60, Math.max(4, Math.ceil(qtd / 5) * 2 + 2));
+      const pk = pacote(qtd);
       const e = o.end || {};
       // escolhe automaticamente o serviço mais barato (PAC, SEDEX ou Mini Envios)
       let melhor = Number(servico) || 1;
       try {
-        const cot = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(e.cep || '').replace(/\D/g, '') }, services: '1,2,17', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: { height: altura, width: 16, length: 22, weight: peso } });
+        const cot = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(e.cep || '').replace(/\D/g, '') }, services: '1,2,17', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: pk });
         const ok = (Array.isArray(cot) ? cot : []).filter(s => s.price && !s.error).sort((x, y) => +x.price - +y.price);
         if (ok[0]) melhor = +ok[0].id;
       } catch {}
@@ -46,7 +52,7 @@ export default async function handler(req, res) {
         to: { name: o.cliente.nome, address: e.rua, number: e.num || 'S/N', complement: e.comp || '', district: e.bairro || 'Centro', city: e.cidade, state_abbr: (e.uf || '').toUpperCase(), postal_code: String(e.cep || '').replace(/\D/g, ''), email: o.cliente.email || undefined, document: String(o.cliente.doc || doc || '').replace(/\D/g, '') },
         service: melhor,
         products: o.itens.filter(i => i.id !== 'starsite').map(i => ({ name: i.titulo.slice(0, 60), quantity: i.qtd, unitary_value: i.unit })),
-        volumes: { height: altura, width: 16, length: 22, weight: peso },
+        volumes: pk,
         options: { insurance_value: 0, receipt: false, own_hand: false, non_commercial: true },
         platform: 'STAR7 Loja', tag: o.id
       };
