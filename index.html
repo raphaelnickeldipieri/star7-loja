@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Loja online minimalista de placas com chip NFC para revendedores, com kits de 1, 10, 50 e 100 unidades em preto e branco. O visitante escolhe o produto, a cor e o kit, calcula o frete pelo CEP e fecha o pedido. Inclui página de cada produto, simulador de lucro de revenda e oferta da assinatura Starsite. Parecido com um e-commerce de atacado.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
+<style>[hidden]{display:none!important}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1113);--soft:light-dark(#f3f6f6,#151c1f);--line:light-dark(#e3e9e9,#243034);--ink:light-dark(#0b1214,#eef4f4);--mute:light-dark(#5b6a6d,#9db0b3);--ac:#12c4a4;--ac2:#36d27c;--acInk:#04211b;--grad:linear-gradient(120deg,#12c4a4,#36d27c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -324,7 +324,7 @@ function frete(cep,units,sub,paid=units,av=false){
 function freteUI(units,sub,paid=units,av=()=>false){
  const go=()=>{const f=frete($('#cep').value,units(),sub(),paid(),av());
   $('#frOut').innerHTML=!f?'<p class="note" style="margin-top:10px">Digite um CEP com 8 números.</p>':`<p class="note" style="margin:10px 0 0">Destino: ${f.reg}</p><div class="fr">${f.opts.map(o=>`<div><span><b>${o.n}</b> · ${o.d}</span><b>${o.v?brl(o.v):'Grátis'}</b></div>`).join('')}</div><p class="note" style="margin-top:8px">Frete grátis em todos os kits. Unidade avulsa: grátis para Sul, Sudeste e Centro-Oeste; Norte e Nordeste pagam frete reduzido. Envio em até 2 dias úteis após o pagamento.</p>`;};
- $('#calc').onclick=go;$('#cep').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+ $('#calc').onclick=()=>{go();if(typeof window.__rs==='function')window.__rs()};$('#cep').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }
 
 function cartView(){
@@ -352,12 +352,12 @@ function cartView(){
   {const b=$('#ck button.pri'),m=(document.querySelector('input[name=pm]:checked')||{}).value;if(b&&!b.disabled)b.textContent=m==='pix'?'Pagar com Pix':'Ir para o pagamento'}
   $('#lst').innerHTML=cart.map((i,x)=>{const p=P(i.p),k=kp(i);return `<li><div class="th">${pic(p,i.c)}</div><div><b>${p.n}</b><div class="mute" style="font-size:14px">${i.mix?mixTxt(i.mix):COLORS[i.c].n} · ${i.q===1?'1 unidade':'Kit '+i.q} · ${brl(k.u)}/un</div><div class="qty" style="margin-top:6px"><button data-d="${x}" aria-label="Menos">−</button><span>${i.n}</span><button data-i="${x}" aria-label="Mais">+</button></div></div><div style="text-align:right"><b>${brl(k.u*i.q*i.n)}</b><br><button data-r="${x}" style="border:0;min-height:36px;padding:0;color:var(--mute);background:none;font-weight:500">Remover</button></div></li>`}).join('');
   const s=sub(),eco=cart.reduce((a,i)=>a+Math.max(0,P(i.p).unit-kp(i).u)*i.q*i.n,0);
-  $('#sum').innerHTML=`<div><span>${units()} placas</span><span>${brl(s)}</span></div>${eco?`<div class="save"><span>Economia nos kits</span><span>−${brl(eco)}</span></div>`:''}${ss()?`<div><span>Starsite (1º mês)</span><span>${brl(STARSITE)}</span></div>`:''}<div class="mute"><span>Frete</span><span>calcule acima</span></div><div class="tot"><span>Total</span><span>${brl(s+(ss()?STARSITE:0))}</span></div><div class="note">Revenda estimada: ${brl(units()*80)} a ${brl(units()*120)}</div>`;
+  $('#sum').innerHTML=`<div><span>${units()} ${units()===1?'placa':'placas'}</span><span>${brl(s)}</span></div>${eco?`<div class="save"><span>Economia nos kits</span><span>−${brl(eco)}</span></div>`:''}${ss()?`<div><span>Starsite (1º mês)</span><span>${brl(STARSITE)}</span></div>`:''}${(()=>{const av=cart.every(i=>i.q===1),cp=(($('#ckCep')||{}).value||($('#cep')||{}).value||''),f=av&&cp?frete(cp,units(),s,units(),true):null,fv=av?(f?f.opts[0].v:null):0;return `<div${fv===null?' class="mute"':''}><span>Frete</span><span>${fv===null?'informe o CEP':fv?brl(fv):'Grátis'}</span></div><div class="tot"><span>Total</span><span>${brl(s+(fv||0)+(ss()?STARSITE:0))}</span></div>`})()}<div class="note">Revenda estimada: ${brl(units()*80)} a ${brl(units()*120)}</div>`;
  };
  $('#lst').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.i)cart[d.i].n++;if(d.d){cart[d.d].n--;if(!cart[d.d].n)cart.splice(d.d,1)}if(d.r)cart.splice(d.r,1);
   save();cart.length?render():cartView()};
- $('#addSS').onchange=render;
+ $('#addSS').onchange=render;window.__rs=render;{const k=$('#ckCep');if(k)k.addEventListener('input',()=>{if(k.value.replace(/\D/g,'').length===8)render()})}
  $('#ck').addEventListener('change',e=>{if(e.target.name==='pm')render()});
  const soAv=()=>cart.every(i=>i.q===1);
  freteUI(units,sub,paidU,soAv);
