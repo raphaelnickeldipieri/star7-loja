@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   try {
     const b = req.body || {}, acao = req.method === 'GET' ? 'eu' : b.acao;
     if (acao === 'google') {
-      const cid = process.env.GOOGLE_CLIENT_ID; if (!cid) return res.status(400).json({ error: 'Login com Google indisponível' });
+      const cid = process.env.GOOGLE_CLIENT_ID || '120890574421-0mh5dso63ut4l3s44rrn95gb3fdd247v.apps.googleusercontent.com'; if (!cid) return res.status(400).json({ error: 'Login com Google indisponível' });
       const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(b.credential || '')));
       const t = await r.json().catch(() => ({}));
       if (!r.ok || t.aud !== cid || String(t.email_verified) !== 'true' || !t.email) return res.status(401).json({ error: 'Não foi possível entrar com o Google' });
