@@ -1,5 +1,5 @@
 // Sincroniza pedidos com Mercado Pago (pagamentos) e SuperFrete (etiquetas e rastreio).
-import { listar, salvar, temDB } from './_db.js';
+import { listar, salvar, temDB, moverEstoque, lerEstoque } from './_db.js';
 const SFH = () => ({ Authorization: `Bearer ${process.env.SUPERFRETE_TOKEN}`, Accept: 'application/json', 'User-Agent': 'STAR7 Loja' });
 const MPH = () => ({ Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}` });
 export default async function handler(req, res) {
@@ -16,7 +16,7 @@ export default async function handler(req, res) {
         const j = await r.json(); const p = (j.results || [])[0];
         if (p) {
           o.mp = { id: p.id, status: p.status, tipo: p.payment_type_id, parcelas: p.installments, valor: p.transaction_amount, liquido: p.transaction_details?.net_received_amount, detalhe: p.status_detail };
-          if (p.status === 'approved' && o.status !== 'pago') { o.status = 'pago'; o.pagoEm = Date.parse(p.date_approved) || Date.now(); }
+          if (p.status === 'approved' && o.status !== 'pago') { o.status = 'pago'; o.pagoEm = Date.parse(p.date_approved) || Date.now(); await moverEstoque(o, -1); }
           else if (['rejected', 'cancelled'].includes(p.status) && o.status === 'aguardando') o.status = 'recusado';
           mudou = true;
         }
@@ -36,5 +36,6 @@ export default async function handler(req, res) {
   }));
   let saldoSF = null;
   try { if (process.env.SUPERFRETE_TOKEN) { const r = await fetch('https://api.superfrete.com/api/v0/user', { headers: SFH() }); if (r.ok) { const j = await r.json(); saldoSF = j.balance ?? j.wallet?.balance ?? null; } } } catch {}
-  return res.status(200).json({ pedidos, saldoSF, log, em: Date.now() });
+  let estoque = {}; try { estoque = await lerEstoque(); } catch {}
+  return res.status(200).json({ pedidos, saldoSF, estoque, log, em: Date.now() });
 }

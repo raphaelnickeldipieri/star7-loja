@@ -27,7 +27,7 @@ export function montar(cart, starsite) {
     const n = Math.max(1, Math.min(100, parseInt(i.n) || 1));
     const unit = (FIXO[i.p] && FIXO[i.p][i.q]) || +(UNIT[i.p] - DESC[i.q]).toFixed(2), qtd = i.q * n;
     sub += unit * qtd; units += qtd;
-    itens.push({ id: `${i.p}-${i.c}-${i.q}`, titulo: `${NOMES[i.p]} (${i.c}) - ${i.q === 1 ? '1 unidade' : 'Kit ' + i.q}${n > 1 ? ' x' + n : ''}${mixT}`, qtd, unit });
+    itens.push({ ...(i.p === 'variado' ? { mix: i.mix.map(x => ({ p: x.p, c: x.c, n: parseInt(x.n) * n })) } : {}), id: `${i.p}-${i.c}-${i.q}`, titulo: `${NOMES[i.p]} (${i.c}) - ${i.q === 1 ? '1 unidade' : 'Kit ' + i.q}${n > 1 ? ' x' + n : ''}${mixT}`, qtd, unit });
   }
   if (!itens.length) throw new Error('Carrinho vazio');
   if (starsite) { itens.push({ id: 'starsite', titulo: 'Assinatura Starsite (1º mês)', qtd: 1, unit: STARSITE }); sub += STARSITE; }

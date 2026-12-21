@@ -154,7 +154,7 @@ const REG={0:['SP capital e região',20,2,3],1:['Interior de SP',18,1,2],2:['RJ 
 
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const $=s=>document.querySelector(s), app=$('#app');
-let cart=[]; try{cart=JSON.parse(localStorage.getItem('ss_cart')||'[]')}catch(e){}
+let EST={};let cart=[]; try{cart=JSON.parse(localStorage.getItem('ss_cart')||'[]')}catch(e){}
 const h0=window.claude?.hot; if(h0?.data?.cart) cart=h0.data.cart;
 h0?.snapshot?.(()=>({cart}));
 const save=()=>{try{localStorage.setItem('ss_cart',JSON.stringify(cart))}catch(e){};$('#cartN').textContent=cart.reduce((a,i)=>a+i.n,0)};
@@ -253,7 +253,7 @@ function product(id){
  <section class="sec"><h2>Como funciona</h2>
   <div class="steps">
    <div><b>1</b><h3>Grave o link</h3><p class="mute">Use qualquer app gratuito de gravação NFC ou o Starsite para apontar a placa para o link do cliente.</p></div>
-   <div><b>2</b><h3>Instale no balcão</h3><p class="mute">Adesivo no verso. Fica no caixa, na mesa ou na parede, à vista do cliente.</p></div>
+   <div><b>2</b><h3>Instale no balcão</h3><p class="mute">Base de apoio: fica em pé sozinha. Fica no caixa, na mesa ou na parede, à vista do cliente.</p></div>
    <div><b>3</b><h3>O cliente aproxima</h3><p class="mute">O celular abre o link na hora, sem app e sem câmera.</p></div>
   </div>
   <h3 style="margin-top:30px">Para quem vender</h3><p class="mute">${p.use}</p>
@@ -266,6 +266,7 @@ function product(id){
  </section></div>`;
  let gi=0,lastQ=q;
  const draw=()=>{const k=kit(q,p);
+  const dd=disp(p,c),falta=dd<k.q*n;document.querySelectorAll('#cC .chip').forEach(b=>{const z=disp(p,b.dataset.c)===0;b.disabled=z;b.style.opacity=z?.45:1;b.title=z?'Esgotado':''});if($('#add')){$('#add').disabled=falta;$('#add').textContent=falta?(dd===0?'Esgotado':'Só '+dd+' em estoque'):'Adicionar ao carrinho';$('#now').disabled=falta}
   if(lastQ!==q){gi=0;lastQ=q}
   const L=imgs(p,c,q);if(gi>=L.length)gi=0;
   $('#gal').innerHTML=`<img src="img/${L[gi]}.jpg" alt="${p.n}"><span class="zhint">Toque para ampliar</span>`;$('#gal').style.position='relative';$('#gal').onclick=()=>zoom(`img/${L[gi]}.jpg`);
@@ -304,7 +305,7 @@ function variado(p){
   <div class="buy"><button class="btn pri" id="add" style="flex:1" disabled>Escolha 10 placas</button></div>
   <p class="note">A placa acrílica quadrada não entra no kit variado.</p></div></div></div>`;
  const draw=()=>{const tot=Object.values(sel).reduce((a,b)=>a+b,0);
-  $('#vList').innerHTML=MIXOPC.map((o,ix)=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><div class="vth">${pic(P(o.p),o.c)}</div><div style="flex:1"><b style="font-size:14px">${P(o.p).n.replace(' NFC','')}</b><div class="mute" style="font-size:13px">${COLORS[o.c].n}</div></div><div class="qty"><button data-v="${ix}" data-s="-1" aria-label="Menos">−</button><span>${sel[ix]||0}</span><button data-v="${ix}" data-s="1" aria-label="Mais" ${tot>=10?'disabled':''}>+</button></div></div>`).join('');
+  $('#vList').innerHTML=MIXOPC.map((o,ix)=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><div class="vth">${pic(P(o.p),o.c)}</div><div style="flex:1"><b style="font-size:14px">${P(o.p).n.replace(' NFC','')}</b><div class="mute" style="font-size:13px">${COLORS[o.c].n}</div></div><div class="qty"><button data-v="${ix}" data-s="-1" aria-label="Menos">−</button><span>${sel[ix]||0}</span><button data-v="${ix}" data-s="1" aria-label="Mais" ${tot>=10||(sel[ix]||0)>=disp(P(o.p),o.c)?'disabled':''}>+</button></div></div>`).join('');
   $('#vCnt').textContent=tot+'/10';$('#n').textContent=n;
   const b=$('#add');b.disabled=tot!==10;b.textContent=tot===10?'Adicionar ao carrinho':`Escolha mais ${10-tot} placa${10-tot>1?'s':''}`};
  $('#vList').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=b.dataset.v;sel[k]=Math.max(0,(sel[k]||0)+ +b.dataset.s);if(!sel[k])delete sel[k];draw()};
@@ -317,11 +318,11 @@ function frete(cep,units,sub,paid=units,av=false){
  const r=REG[d[0]], w=Math.ceil(units*0.06*1.2); // ~60g por placa + embalagem
  const pacAll=r[1]+Math.max(0,w-1)*4.5, sedex=pacAll*1.75, wp=Math.ceil(paid*0.06*1.2), pac=paid?r[1]+Math.max(0,wp-1)*4.5:0;
  const cob=av&&NNE[d[0]]; // avulsa para N/NE paga frete
- return {reg:r[0],opts:[{n:'PAC',v:cob?NNE[d[0]]:0,d:`${r[2]+3} a ${r[3]+4} dias úteis`},{n:'SEDEX',v:sedex,d:`${r[2]} a ${r[3]} dias úteis`}]};
+ return {reg:r[0],opts:[{n:'PAC',v:cob?NNE[d[0]]:0,d:`${r[2]+3} a ${r[3]+4} dias úteis`}]};
 }
 function freteUI(units,sub,paid=units,av=()=>false){
  const go=()=>{const f=frete($('#cep').value,units(),sub(),paid(),av());
-  $('#frOut').innerHTML=!f?'<p class="note" style="margin-top:10px">Digite um CEP com 8 números.</p>':`<p class="note" style="margin:10px 0 0">Destino: ${f.reg}</p><div class="fr">${f.opts.map(o=>`<div><span><b>${o.n}</b> · ${o.d}</span><b>${o.v?brl(o.v):'Grátis'}</b></div>`).join('')}</div><p class="note" style="margin-top:8px">Frete PAC grátis em todos os kits. Unidade avulsa: grátis para Sul, Sudeste e Centro-Oeste; Norte e Nordeste pagam frete reduzido. SEDEX opcional (valor estimado). Envio em até 2 dias úteis após o pagamento.</p>`;};
+  $('#frOut').innerHTML=!f?'<p class="note" style="margin-top:10px">Digite um CEP com 8 números.</p>':`<p class="note" style="margin:10px 0 0">Destino: ${f.reg}</p><div class="fr">${f.opts.map(o=>`<div><span><b>${o.n}</b> · ${o.d}</span><b>${o.v?brl(o.v):'Grátis'}</b></div>`).join('')}</div><p class="note" style="margin-top:8px">Frete grátis em todos os kits. Unidade avulsa: grátis para Sul, Sudeste e Centro-Oeste; Norte e Nordeste pagam frete reduzido. Envio em até 2 dias úteis após o pagamento.</p>`;};
  $('#calc').onclick=go;$('#cep').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }
 
@@ -334,7 +335,7 @@ function cartView(){
   </div>
   <div><div class="box" style="margin-top:0"><h3>Frete</h3><div class="row"><input id="cep" inputmode="numeric" placeholder="Seu CEP" maxlength="9"><button class="btn dark" id="calc" style="flex:0 0 auto">Calcular</button></div><div id="frOut"></div></div>
    <div class="box"><h3>Resumo</h3><div class="sum" id="sum"></div>
-   <form id="ck" style="display:grid;gap:10px;margin-top:14px"><input id="ckNome" required placeholder="Nome completo" autocomplete="name"><input id="ckTel" required inputmode="tel" placeholder="WhatsApp com DDD" autocomplete="tel"><input id="ckDoc" required inputmode="numeric" maxlength="18" placeholder="CPF ou CNPJ (para a etiqueta de envio)"><input id="ckEmail" type="email" placeholder="E-mail (para o comprovante)" autocomplete="email"><input id="ckCep" required inputmode="numeric" maxlength="9" placeholder="CEP de entrega" autocomplete="postal-code"><input id="ckRua" required placeholder="Rua / Avenida" autocomplete="address-line1"><div class="row" style="gap:10px"><input id="ckNum" required placeholder="Número" style="flex:1 1 90px"><input id="ckComp" placeholder="Complemento" style="flex:2 1 140px"></div><input id="ckBairro" required placeholder="Bairro"><div class="row" style="gap:10px"><input id="ckCidade" required placeholder="Cidade" style="flex:3 1 160px"><input id="ckUF" required maxlength="2" placeholder="UF" style="flex:1 1 60px"></div><select id="ckEnv"><option>PAC</option><option>SEDEX</option></select><fieldset style="border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0"><legend style="font-weight:600;padding:0 6px">Forma de pagamento</legend>
+   <form id="ck" style="display:grid;gap:10px;margin-top:14px"><input id="ckNome" required placeholder="Nome completo" autocomplete="name"><input id="ckTel" required inputmode="tel" placeholder="WhatsApp com DDD" autocomplete="tel"><input id="ckDoc" required inputmode="numeric" maxlength="18" placeholder="CPF ou CNPJ (para a etiqueta de envio)"><input id="ckEmail" type="email" placeholder="E-mail (para o comprovante)" autocomplete="email"><input id="ckCep" required inputmode="numeric" maxlength="9" placeholder="CEP de entrega" autocomplete="postal-code"><input id="ckRua" required placeholder="Rua / Avenida" autocomplete="address-line1"><div class="row" style="gap:10px"><input id="ckNum" required placeholder="Número" style="flex:1 1 90px"><input id="ckComp" placeholder="Complemento" style="flex:2 1 140px"></div><input id="ckBairro" required placeholder="Bairro"><div class="row" style="gap:10px"><input id="ckCidade" required placeholder="Cidade" style="flex:3 1 160px"><input id="ckUF" required maxlength="2" placeholder="UF" style="flex:1 1 60px"></div><input type="hidden" id="ckEnv" value="PAC"><fieldset style="border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0"><legend style="font-weight:600;padding:0 6px">Forma de pagamento</legend>
      <label class="pm pmpix"><input type="radio" name="pm" id="pmPix" value="pix" checked> <span><b>Pix <em class="rec">Recomendado</em></b><small>Aprovação na hora · mais rápido para despachar · basta escanear o QR Code ou copiar o código</small></span></label>
      <label class="pm"><input type="radio" name="pm" value="credito"> <span><b>Cartão de crédito</b><small>Até 12x</small><span class="brands">${['Visa','Mastercard','Elo','Hipercard','Amex'].map(b=>`<i>${b}</i>`).join('')}</span></span></label>
      <label class="pm"><input type="radio" name="pm" value="debito"> <span><b>Cartão de débito</b><small>Pagamento à vista</small></span></label>
@@ -426,6 +427,8 @@ function route(){
  if(!h.startsWith('p-')&&h!=='produtos'&&h!=='starsiteSec'&&h!=='frete')scrollTo(0,0); else if(h.startsWith('p-'))scrollTo(0,0);
 }
 addEventListener('hashchange',route);save();route();
+if(/vercel\.app$|star7/.test(location.hostname))fetch('/api/estoque').then(r=>r.json()).then(j=>{EST=j.estoque||{};if(location.hash.startsWith('#p-'))route()}).catch(()=>{});
+const disp=(p,c)=>(p.id+'-'+c) in EST?EST[p.id+'-'+c]:Infinity;
 {const st=new URLSearchParams(location.search).get('pago');if(st){const m={ok:'Pagamento aprovado! Envie o pedido pelo WhatsApp para agilizar o envio.',pendente:'Pagamento pendente. Assim que compensar, despachamos seu pedido.',erro:'O pagamento não foi concluído. Tente novamente ou pague com Pix.'}[st];let ped='';try{ped=localStorage.getItem('ss_pedido')||''}catch(e){}
  if(st==='ok'){cart=[];save()}
  app.insertAdjacentHTML('afterbegin',`<div class="wrap"><div class="box" style="margin-top:20px;border-color:var(--ac)"><h3>${m||''}</h3>${ped&&st!=='erro'?`<a class="btn pri" href="https://wa.me/${WHATS}?text=${encodeURIComponent(ped+'\nPagamento: Mercado Pago ('+st+')')}" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>`:''}</div></div>`)}}

@@ -16,3 +16,13 @@ export async function listar(n = 300) {
   const vs = await db('MGET', ...ids.map(i => 'pedido:' + i));
   return vs.filter(Boolean).map(v => JSON.parse(v));
 }
+
+// Estoque por SKU (produto-cor). SKU sem cadastro = estoque livre.
+const skus = o => { const m = {}; for (const i of o.itens || []) { if (i.id === 'starsite') continue; if (i.mix) { for (const x of i.mix) m[`${x.p}-${x.c}`] = (m[`${x.p}-${x.c}`] || 0) + x.n; } else { const [p, c] = i.id.split('-'); m[`${p}-${c}`] = (m[`${p}-${c}`] || 0) + i.qtd; } } return m; };
+export async function lerEstoque() { const v = await db('HGETALL', 'estoque'); const o = {}; for (let k = 0; k < (v || []).length; k += 2) o[v[k]] = +v[k + 1]; return o; }
+export async function moverEstoque(o, sinal) {
+  if (sinal < 0 && o.estoqueBaixado) return; if (sinal > 0 && !o.estoqueBaixado) return;
+  const est = await lerEstoque();
+  for (const [sku, q] of Object.entries(skus(o))) if (sku in est) await db('HINCRBY', 'estoque', sku, Math.round(sinal * q));
+  o.estoqueBaixado = sinal < 0;
+}
