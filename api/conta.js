@@ -8,20 +8,21 @@ const cookie = req => Object.fromEntries(String(req.headers.cookie || '').split(
 export async function usuarioDaSessao(req) { const t = cookie(req).s; if (!t || !temDB()) return null; const id = await db('GET', 'sess:' + t); if (!id) return null; const u = await db('GET', 'user:' + id); return u ? JSON.parse(u) : null; }
 const publico = u => ({ id: u.id, nome: u.nome, email: u.email || '', tel: u.tel || '', doc: u.doc || '', end: u.end || {} });
 const sessao = async (res, id) => { const t = crypto.randomBytes(24).toString('hex'); await db('SET', 'sess:' + t, id, 'EX', 60 * 60 * 24 * 30); res.setHeader('Set-Cookie', `s=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`); };
+export async function entrarGoogle(res, credential) {
+  const cid = process.env.GOOGLE_CLIENT_ID || '120890574421-0mh5dso63ut4l3s44rrn95gb3fdd247v.apps.googleusercontent.com';
+  const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(credential || '')));
+  const t = await r.json().catch(() => ({}));
+  if (!r.ok || t.aud !== cid || String(t.email_verified) !== 'true' || !t.email) return null;
+  const k = 'email:' + t.email.toLowerCase(); let id = await db('GET', 'login:' + k), u;
+  if (id) u = JSON.parse(await db('GET', 'user:' + id));
+  else { id = crypto.randomBytes(8).toString('hex'); u = { id, nome: String(t.name || '').slice(0, 80), email: t.email.toLowerCase(), tel: '', salt: '', hash: '', google: t.sub, criado: Date.now(), end: {} }; await db('SET', 'user:' + id, JSON.stringify(u)); await db('SET', 'login:' + k, id); }
+  await sessao(res, id); return u;
+}
 export default async function handler(req, res) {
   if (!temDB()) return res.status(500).json({ error: 'Indisponível' });
   try {
     const b = req.body || {}, acao = req.method === 'GET' ? 'eu' : b.acao;
-    if (acao === 'google') {
-      const cid = process.env.GOOGLE_CLIENT_ID || '120890574421-0mh5dso63ut4l3s44rrn95gb3fdd247v.apps.googleusercontent.com'; if (!cid) return res.status(400).json({ error: 'Login com Google indisponível' });
-      const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(b.credential || '')));
-      const t = await r.json().catch(() => ({}));
-      if (!r.ok || t.aud !== cid || String(t.email_verified) !== 'true' || !t.email) return res.status(401).json({ error: 'Não foi possível entrar com o Google' });
-      const k = 'email:' + t.email.toLowerCase(); let id = await db('GET', 'login:' + k), u;
-      if (id) u = JSON.parse(await db('GET', 'user:' + id));
-      else { id = crypto.randomBytes(8).toString('hex'); u = { id, nome: String(t.name || '').slice(0, 80), email: t.email.toLowerCase(), tel: '', salt: '', hash: '', google: t.sub, criado: Date.now(), end: {} }; await db('SET', 'user:' + id, JSON.stringify(u)); await db('SET', 'login:' + k, id); }
-      await sessao(res, id); return res.status(200).json({ usuario: publico(u) });
-    }
+    if (acao === 'google') { const u = await entrarGoogle(res, b.credential); return u ? res.status(200).json({ usuario: publico(u) }) : res.status(401).json({ error: 'Não foi possível entrar com o Google' }); }
     if (acao === 'cadastrar' || acao === 'entrar') {
       const k = norm(b.login); if (!k) return res.status(400).json({ error: 'Informe um e-mail válido' });
       const tent = await db('INCR', 'rl:' + k); if (tent === 1) await db('EXPIRE', 'rl:' + k, 900); if (tent > 10) return res.status(429).json({ error: 'Muitas tentativas. Tente em 15 minutos.' });
