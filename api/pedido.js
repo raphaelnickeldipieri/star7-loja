@@ -13,6 +13,7 @@ export default async function handler(req, res) {
     const fr = frete(b.end?.cep, units, envio, (b.cart || []).every(i => +i.q === 1));
     if (fr === null) return res.status(400).json({ error: 'CEP inválido' });
     const metodo = ['pix', 'credito', 'debito', 'boleto'].includes(b.metodo) ? b.metodo : 'pix';
+    if (metodo === 'boleto' && (b.cart || []).every(i => +i.q === 1)) return res.status(400).json({ error: 'Boleto disponível só para kits' });
     const id = Date.now().toString(36).toUpperCase();
     const e = b.end || {};
     const pedido = {

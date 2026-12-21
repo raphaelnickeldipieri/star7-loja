@@ -120,6 +120,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:12px 10px;border-bottom:
 .cart li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .mp{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}.mpb{flex:none;background:#00b1ea;color:#fff;font:600 13px Inter;border-radius:8px;padding:6px 10px;letter-spacing:-.2px}.mpb b{font-weight:800}
 .pay{display:inline-flex;align-items:center;gap:6px;padding:4px 10px!important}.pay .fa-brands{font-size:22px}.pay .fa-cc-visa{color:#1a1f71}.pay .fa-cc-mastercard{color:#eb001b}.pay .fa-cc-amex{color:#2e77bc}.pay .fa-pix{color:#32bcad}
+.pmpix{border:2px solid var(--ac);border-radius:12px;padding:10px!important;background:color-mix(in srgb,var(--ac) 8%,transparent)}.rec{font-style:normal;font-size:12px;font-weight:700;background:var(--grad);color:var(--acInk);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:1px}
 .pm{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.pm input{width:20px;min-height:20px;margin-top:3px;accent-color:var(--ac)}.pm small{display:block;color:var(--mute);font-size:13px}.brands{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.brands i{font:600 12px Inter;font-style:normal;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
 .cart ul{list-style:none;margin:0;padding:0}.cart .th{width:72px;height:72px;border-radius:12px;overflow:hidden;background:var(--soft)}
 .cart .th svg,.cart .th img{width:100%;height:100%;object-fit:cover}
@@ -310,10 +311,10 @@ function cartView(){
   <div><div class="box" style="margin-top:0"><h3>Frete</h3><div class="row"><input id="cep" inputmode="numeric" placeholder="Seu CEP" maxlength="9"><button class="btn dark" id="calc" style="flex:0 0 auto">Calcular</button></div><div id="frOut"></div></div>
    <div class="box"><h3>Resumo</h3><div class="sum" id="sum"></div>
    <form id="ck" style="display:grid;gap:10px;margin-top:14px"><input id="ckNome" required placeholder="Nome completo" autocomplete="name"><input id="ckTel" required inputmode="tel" placeholder="WhatsApp com DDD" autocomplete="tel"><input id="ckDoc" required inputmode="numeric" maxlength="18" placeholder="CPF ou CNPJ (para a etiqueta de envio)"><input id="ckEmail" type="email" placeholder="E-mail (para o comprovante)" autocomplete="email"><input id="ckCep" required inputmode="numeric" maxlength="9" placeholder="CEP de entrega" autocomplete="postal-code"><input id="ckRua" required placeholder="Rua / Avenida" autocomplete="address-line1"><div class="row" style="gap:10px"><input id="ckNum" required placeholder="Número" style="flex:1 1 90px"><input id="ckComp" placeholder="Complemento" style="flex:2 1 140px"></div><input id="ckBairro" required placeholder="Bairro"><div class="row" style="gap:10px"><input id="ckCidade" required placeholder="Cidade" style="flex:3 1 160px"><input id="ckUF" required maxlength="2" placeholder="UF" style="flex:1 1 60px"></div><select id="ckEnv"><option>PAC</option><option>SEDEX</option></select><fieldset style="border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0"><legend style="font-weight:600;padding:0 6px">Forma de pagamento</legend>
-     <label class="pm"><input type="radio" name="pm" id="pmPix" value="pix" checked> <span><b>Pix</b><small>Aprovação na hora</small></span></label>
+     <label class="pm pmpix"><input type="radio" name="pm" id="pmPix" value="pix" checked> <span><b>Pix <em class="rec">Recomendado</em></b><small>Aprovação na hora · mais rápido para despachar · basta escanear o QR Code ou copiar o código</small></span></label>
      <label class="pm"><input type="radio" name="pm" value="credito"> <span><b>Cartão de crédito</b><small>Até 12x</small><span class="brands">${['Visa','Mastercard','Elo','Hipercard','Amex'].map(b=>`<i>${b}</i>`).join('')}</span></span></label>
      <label class="pm"><input type="radio" name="pm" value="debito"> <span><b>Cartão de débito</b><small>Pagamento à vista</small></span></label>
-     <label class="pm"><input type="radio" name="pm" value="boleto"> <span><b>Boleto</b><small>Compensa em até 3 dias úteis</small></span></label>
+     <label class="pm" id="pmBol"><input type="radio" name="pm" value="boleto"> <span><b>Boleto</b><small>Compensa em até 3 dias úteis</small></span></label>
     </fieldset>
     <div><span style="font-size:13px;font-weight:600">Aceitamos</span><div class="brands">${[['pix','Pix'],['cc-visa','Visa'],['cc-mastercard','Mastercard'],['','Elo'],['','Hipercard'],['cc-amex','Amex'],['','Débito'],['','Boleto']].map(([ic,b])=>`<i class="pay">${ic?`<span class="fa-brands fa-${ic}" aria-hidden="true"></span> `:''}${b}</i>`).join('')}</div></div>
     <button class="btn pri">Finalizar compra</button></form>
@@ -321,6 +322,8 @@ function cartView(){
  </div></div>`;
  const ss=()=>$('#addSS').checked;
  const render=()=>{
+  {const av=cart.every(i=>i.q===1),bl=document.getElementById('pmBol');if(bl){bl.hidden=av;const r=bl.querySelector('input');if(av&&r.checked)$('#pmPix').checked=true}}
+  {const b=$('#ck button.pri'),m=(document.querySelector('input[name=pm]:checked')||{}).value;if(b&&!b.disabled)b.textContent=m==='pix'?'Pagar com Pix':'Ir para o pagamento'}
   $('#lst').innerHTML=cart.map((i,x)=>{const p=P(i.p),k=kp(i);return `<li><div class="th">${pic(p,i.c)}</div><div><b>${p.n}</b><div class="mute" style="font-size:14px">${COLORS[i.c].n} · ${i.q===1?'1 unidade':'Kit '+i.q} · ${brl(k.u)}/un</div><div class="qty" style="margin-top:6px"><button data-d="${x}" aria-label="Menos">−</button><span>${i.n}</span><button data-i="${x}" aria-label="Mais">+</button></div></div><div style="text-align:right"><b>${brl(k.u*i.q*i.n)}</b><br><button data-r="${x}" style="border:0;min-height:36px;padding:0;color:var(--mute);background:none;font-weight:500">Remover</button></div></li>`}).join('');
   const s=sub(),eco=cart.reduce((a,i)=>a+Math.max(0,P(i.p).unit-kp(i).u)*i.q*i.n,0);
   $('#sum').innerHTML=`<div><span>${units()} placas</span><span>${brl(s)}</span></div>${eco?`<div class="save"><span>Economia nos kits</span><span>−${brl(eco)}</span></div>`:''}${ss()?`<div><span>Starsite (1º mês)</span><span>${brl(STARSITE)}</span></div>`:''}<div class="mute"><span>Frete</span><span>calcule acima</span></div><div class="tot"><span>Total</span><span>${brl(s+(ss()?STARSITE:0))}</span></div><div class="note">Revenda estimada: ${brl(units()*80)} a ${brl(units()*120)}</div>`;
@@ -329,6 +332,7 @@ function cartView(){
   if(d.i)cart[d.i].n++;if(d.d){cart[d.d].n--;if(!cart[d.d].n)cart.splice(d.d,1)}if(d.r)cart.splice(d.r,1);
   save();cart.length?render():cartView()};
  $('#addSS').onchange=render;
+ $('#ck').addEventListener('change',e=>{if(e.target.name==='pm')render()});
  const soAv=()=>cart.every(i=>i.q===1);
  freteUI(units,sub,paidU,soAv);
  $('#ck').onsubmit=async e=>{e.preventDefault();
@@ -347,8 +351,8 @@ function cartView(){
     const j=await r.json(); if(!r.ok) throw new Error(j.error||'erro');
     pedId=j.id; totF=j.total;
     if(metodo!=='pix'){try{localStorage.setItem('ss_pedido',txt+'\nPedido nº '+j.id)}catch(e){} location.href=j.url; return}
-    btn.disabled=false; btn.textContent='Finalizar compra';
-   }catch(err){const btn=$('#ck button.pri');btn.disabled=false;btn.textContent='Finalizar compra';$('#ckOut').innerHTML=`<p class="note">Não foi possível concluir (${String(err.message).replace(/</g,'')}). Tente de novo.</p>`;return}
+    btn.disabled=false; btn.textContent='Finalizar compra';render();
+   }catch(err){const btn=$('#ck button.pri');btn.disabled=false;btn.textContent='Finalizar compra';render();$('#ckOut').innerHTML=`<p class="note">Não foi possível concluir (${String(err.message).replace(/</g,'')}). Tente de novo.</p>`;return}
   }
   const tot2=totF; txt=txt+'\nPedido nº '+pedId;
   const pix=pixPayload(tot2,pedId);
