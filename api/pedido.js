@@ -1,6 +1,7 @@
 // Cria o pedido, salva no painel e (cartão/débito/boleto) abre a cobrança no Mercado Pago.
 import { montar, frete } from './_precos.js';
-import { salvar, temDB, lerEstoque } from './_db.js';
+import { salvar, temDB, db } from './_db.js';
+import { usuarioDaSessao } from './conta.js';
 const s = (v, n = 120) => String(v || '').slice(0, n);
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
@@ -39,7 +40,15 @@ export default async function handler(req, res) {
       if (!r.ok) return res.status(502).json({ error: 'Mercado Pago recusou', detalhe: j.message });
       pedido.mpPref = j.id; pedido.url = j.init_point;
     }
-    if (temDB()) await salvar(pedido);
+    if (temDB()) {
+      const u = await usuarioDaSessao(req).catch(() => null);
+      if (u) pedido.conta = u.id;
+      await salvar(pedido);
+      if (u) await db('ZADD', 'conta:' + u.id, pedido.criado, id);
+      const tel = pedido.cliente.tel.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''), em = pedido.cliente.email.toLowerCase();
+      if (tel) await db('ZADD', 'idx:tel:' + tel, pedido.criado, id);
+      if (em) await db('ZADD', 'idx:email:' + em, pedido.criado, id);
+    }
     return res.status(200).json({ id, total: pedido.total, url: pedido.url });
   } catch (e) {
     return res.status(400).json({ error: e.message || 'Erro' });

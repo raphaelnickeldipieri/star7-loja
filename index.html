@@ -40,7 +40,7 @@ nav .hide{display:inline}@media(max-width:640px){nav .hide{display:none}}
 </style>
 <header><div class="wrap">
  <a class="logo" href="#loja"><svg viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#12c4a4"/><stop offset="1" stop-color="#36d27c"/></linearGradient></defs><path d="M16 3 30 28H2Z" fill="url(#lg)"/></svg>Starsite Store</a>
- <nav><a class="hide" href="#loja">Produtos</a><a class="hide" href="#starsite">Starsite</a><a class="hide" href="#frete">Frete</a><a class="btn cartBtn" href="#carrinho" aria-label="Carrinho">Carrinho <b id="cartN">0</b></a></nav>
+ <nav><a class="hide" href="#loja">Produtos</a><a class="hide" href="#starsite">Starsite</a><a href="#conta" id="contaLink">Entrar</a><a class="btn cartBtn" href="#carrinho" aria-label="Carrinho">Carrinho <b id="cartN">0</b></a></nav>
 </div></header>
 
 <main id="app"></main>
@@ -375,6 +375,7 @@ function cartView(){
     const r=await fetch('/api/pedido',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cart,end,envio:$('#ckEnv').value,nome:$('#ckNome').value,tel:$('#ckTel').value,email:$('#ckEmail').value,doc:$('#ckDoc').value,starsite:ss(),metodo})});
     const j=await r.json(); if(!r.ok) throw new Error(j.error||'erro');
     pedId=j.id; totF=j.total;
+    if(CONTA&&!(CONTA.end&&CONTA.end.cep))contaApi({acao:'salvar',dados:{nome:$('#ckNome').value,tel:$('#ckTel').value,email:$('#ckEmail').value,doc:$('#ckDoc').value,end}}).then(r=>setConta(r.usuario)).catch(()=>{});
     if(metodo!=='pix'){try{localStorage.setItem('ss_pedido',txt+'\nPedido nº '+j.id)}catch(e){} location.href=j.url; return}
     btn.disabled=false; btn.textContent='Finalizar compra';render();
    }catch(err){const btn=$('#ck button.pri');btn.disabled=false;btn.textContent='Finalizar compra';render();$('#ckOut').innerHTML=`<p class="note">Não foi possível concluir (${String(err.message).replace(/</g,'')}). Tente de novo.</p>`;return}
@@ -392,6 +393,7 @@ function cartView(){
    <p class="note" style="margin-top:8px">WhatsApp: (14) 99722-1281</p></div>`;
   $('#cpPix').onclick=async()=>{try{await navigator.clipboard.writeText(pix);$('#cpPix').textContent='Copiado ✓'}catch(e){$('#cpPix').textContent='Selecione o código abaixo';$('#ckOut').insertAdjacentHTML('beforeend',`<textarea readonly style="width:100%;margin-top:8px;font:13px monospace">${pix}</textarea>`)}};
  };
+ if(CONTA){const u=CONTA,e=u.end||{},f=(i,v)=>{const el=$(i);if(el&&!el.value&&v)el.value=v};f('#ckNome',u.nome);f('#ckTel',u.tel);f('#ckEmail',u.email);f('#ckDoc',u.doc);f('#ckCep',e.cep);f('#ckRua',e.rua);f('#ckNum',e.num);f('#ckComp',e.comp);f('#ckBairro',e.bairro);f('#ckCidade',e.cidade);f('#ckUF',e.uf)}
  $('#ckCep').addEventListener('blur',async()=>{const c=$('#ckCep').value.replace(/\D/g,'');if(c.length!==8)return;try{const j=await (await fetch(`https://viacep.com.br/ws/${c}/json/`)).json();if(j.erro)return;if(!$('#ckRua').value)$('#ckRua').value=j.logradouro||'';if(!$('#ckBairro').value)$('#ckBairro').value=j.bairro||'';$('#ckCidade').value=j.localidade||'';$('#ckUF').value=j.uf||''}catch(e){}});
  render();
 }
@@ -418,15 +420,51 @@ function pixPayload(v,txid){
  let c=0xFFFF;for(const ch of p){c^=ch.charCodeAt(0)<<8;for(let i=0;i<8;i++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}
  return p+c.toString(16).toUpperCase().padStart(4,'0');
 }
+let CONTA=null;
+const ONLINE=/vercel\.app$|star7/.test(location.hostname);
+async function contaApi(body){const r=await fetch('/api/conta',{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:body&&JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Erro');return j}
+const setConta=u=>{CONTA=u;const l=$('#contaLink');if(l)l.textContent=u?'Minha conta':'Entrar'};
+const ETAPA_CLI=o=>o.status==='cancelado'?['Cancelado',0]:o.status==='recusado'?['Pagamento recusado',0]:o.status==='aguardando'?['Aguardando pagamento',1]:o.status==='enviado'?['Enviado',4]:o.etiqueta?['Etiqueta emitida · será postado',3]:['Pagamento confirmado · em produção',2];
+async function contaView(){
+ if(!ONLINE){app.innerHTML=`<div class="wrap sec"><h1>Minha conta</h1><p class="mute">A área do cliente funciona na loja oficial.</p><a class="btn pri" href="https://star7-loja.vercel.app/#conta" target="_blank" rel="noopener">Abrir star7-loja.vercel.app</a></div>`;return}
+ app.innerHTML='<div class="wrap sec"><p class="mute">Carregando…</p></div>';
+ let j={};try{j=await contaApi()}catch(e){}
+ setConta(j.usuario||null);
+ if(!CONTA){let modo='entrar';const draw=()=>{app.innerHTML=`<div class="wrap sec" style="max-width:440px"><h1>${modo==='entrar'?'Entrar':'Criar conta'}</h1><p class="mute">Acompanhe seus pedidos, o rastreio e compre mais rápido.</p>
+  <form id="fConta" style="display:grid;gap:10px">${modo==='cadastrar'?'<input id="cNome" required placeholder="Seu nome" autocomplete="name">':''}<input id="cLogin" required placeholder="E-mail ou WhatsApp com DDD" autocomplete="username"><input id="cSenha" type="password" required minlength="6" placeholder="Senha (mín. 6 caracteres)" autocomplete="${modo==='entrar'?'current-password':'new-password'}"><button class="btn pri">${modo==='entrar'?'Entrar':'Criar conta'}</button><p id="cErr" class="note"></p></form>
+  <p class="mute">${modo==='entrar'?'Ainda não tem conta? <a href="#" id="cTroca">Criar conta</a>':'Já tem conta? <a href="#" id="cTroca">Entrar</a>'}</p><p class="note">Seus pedidos feitos com o mesmo e-mail ou WhatsApp aparecem automaticamente.</p></div>`;
+  $('#cTroca').onclick=e=>{e.preventDefault();modo=modo==='entrar'?'cadastrar':'entrar';draw()};
+  $('#fConta').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await contaApi({acao:modo,login:$('#cLogin').value,senha:$('#cSenha').value,nome:$('#cNome')?$('#cNome').value:''});contaView()}catch(x){$('#cErr').textContent=x.message;b.disabled=false}}};draw();return}
+ const u=CONTA,e=u.end||{},P2=j.pedidos||[];
+ app.innerHTML=`<div class="wrap sec"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h1>Olá, ${(u.nome||'cliente').replace(/</g,'')}</h1><button class="btn" id="cSair">Sair</button></div>
+ <h2 style="margin-top:20px">Meus pedidos</h2>${P2.length?P2.map(o=>{const[t,n]=ETAPA_CLI(o);return `<div class="box"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b>Pedido #${o.id}</b><span class="mute">${new Date(o.criado).toLocaleDateString('pt-BR')} · ${brl(o.total)}</span></div>
+  <ul class="mute" style="margin:6px 0;padding-left:18px;font-size:14px">${o.itens.map(i=>`<li>${i.titulo.replace(/</g,'')} — ${i.qtd} un</li>`).join('')}</ul>
+  <div style="display:flex;gap:4px;margin:10px 0">${['Pedido','Pago','Em produção','Etiqueta','Enviado'].map((x,ix)=>`<div style="flex:1"><div style="height:6px;border-radius:9px;background:${n&&ix<=n?'var(--ac)':'var(--line)'}"></div><small class="mute" style="font-size:11px">${x}</small></div>`).join('')}</div>
+  <b>${t}</b>${o.rastreio?`<div>Rastreio: <b>${o.rastreio.replace(/</g,'')}</b> · <a href="https://rastreamento.correios.com.br/app/index.php" target="_blank" rel="noopener">acompanhar nos Correios</a></div>`:''}
+  ${o.status==='aguardando'&&o.metodo==='pix'?`<div style="margin-top:8px"><button class="btn pri" data-pix="${o.id}" data-v="${o.total}">Pagar com Pix</button><div id="px-${o.id}"></div></div>`:''}${o.url?`<a class="btn pri" style="margin-top:8px" href="${o.url}">Concluir pagamento</a>`:''}
+  </div>`}).join(''):'<p class="mute">Você ainda não tem pedidos.</p><a class="btn pri" href="#produtos">Ver produtos</a>'}
+ <h2 style="margin-top:28px">Meus dados</h2><form id="fDados" class="box" style="display:grid;gap:10px">
+  <input id="dNome" placeholder="Nome" value="${(u.nome||'').replace(/"/g,'&quot;')}"><div class="row" style="gap:10px"><input id="dTel" placeholder="WhatsApp com DDD" value="${u.tel}"><input id="dEmail" type="email" placeholder="E-mail" value="${u.email}"></div><input id="dDoc" placeholder="CPF ou CNPJ" value="${u.doc}">
+  <div class="row" style="gap:10px"><input id="dCep" placeholder="CEP" value="${e.cep||''}"><input id="dNum" placeholder="Número" value="${(e.num||'').replace(/"/g,'')}"></div><input id="dRua" placeholder="Rua" value="${(e.rua||'').replace(/"/g,'')}"><input id="dComp" placeholder="Complemento" value="${(e.comp||'').replace(/"/g,'')}">
+  <div class="row" style="gap:10px"><input id="dBairro" placeholder="Bairro" value="${(e.bairro||'').replace(/"/g,'')}"><input id="dCidade" placeholder="Cidade" value="${(e.cidade||'').replace(/"/g,'')}"><input id="dUF" maxlength="2" placeholder="UF" value="${e.uf||''}"></div>
+  <button class="btn pri">Salvar dados</button><p id="dMsg" class="note"></p></form>
+ <p class="mute">Dúvidas? <a href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Fale no WhatsApp</a></p></div>`;
+ $('#cSair').onclick=async()=>{await contaApi({acao:'sair'}).catch(()=>{});setConta(null);location.hash='loja'};
+ $('#fDados').onsubmit=async ev=>{ev.preventDefault();try{const r=await contaApi({acao:'salvar',dados:{nome:$('#dNome').value,tel:$('#dTel').value,email:$('#dEmail').value,doc:$('#dDoc').value,end:{cep:$('#dCep').value,rua:$('#dRua').value,num:$('#dNum').value,comp:$('#dComp').value,bairro:$('#dBairro').value,cidade:$('#dCidade').value,uf:$('#dUF').value}}});setConta(r.usuario);$('#dMsg').textContent='Dados salvos ✓'}catch(x){$('#dMsg').textContent=x.message}};
+ app.onclick=ev=>{const b=ev.target.closest('[data-pix]');if(!b)return;const px=pixPayload(+b.dataset.v,b.dataset.pix),qr=qrcode(0,'M');qr.addData(px);qr.make();$('#px-'+b.dataset.pix).innerHTML=`<div style="background:#fff;border-radius:12px;padding:10px;max-width:220px;margin:10px 0">${qr.createSvgTag({cellSize:5,margin:2,scalable:true})}</div><button class="btn" id="cp-${b.dataset.pix}">Copiar Pix copia e cola</button>`;$('#cp-'+b.dataset.pix).onclick=async()=>{try{await navigator.clipboard.writeText(px);$('#cp-'+b.dataset.pix).textContent='Copiado ✓'}catch(x){}}};
+}
 function route(){
+ app.onclick=null;
  const h=location.hash.slice(1);
  if(h.startsWith('p-'))product(h.slice(2));
  else if(h==='carrinho')cartView();
  else if(h==='starsite')starsitePage();
+ else if(h==='conta')contaView();
  else{home(); if(h==='produtos'||h==='frete'||h==='starsiteSec'){const t=document.getElementById(h==='frete'?'produtos':h);t&&t.scrollIntoView()}}
  if(!h.startsWith('p-')&&h!=='produtos'&&h!=='starsiteSec'&&h!=='frete')scrollTo(0,0); else if(h.startsWith('p-'))scrollTo(0,0);
 }
 addEventListener('hashchange',route);save();route();
+if(ONLINE)contaApi().then(j=>setConta(j.usuario||null)).catch(()=>{});
 if(/vercel\.app$|star7/.test(location.hostname))fetch('/api/estoque').then(r=>r.json()).then(j=>{EST=j.estoque||{};if(location.hash.startsWith('#p-'))route()}).catch(()=>{});
 const disp=()=>Infinity; // produção sob demanda: nunca esgota
 {const st=new URLSearchParams(location.search).get('pago');if(st){const m={ok:'Pagamento aprovado! Envie o pedido pelo WhatsApp para agilizar o envio.',pendente:'Pagamento pendente. Assim que compensar, despachamos seu pedido.',erro:'O pagamento não foi concluído. Tente novamente ou pague com Pix.'}[st];let ped='';try{ped=localStorage.getItem('ss_pedido')||''}catch(e){}
