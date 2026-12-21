@@ -239,7 +239,7 @@ function product(id){
    <p class="mute">${p.s}</p>
    <div class="price" id="pPrice"></div><div id="pUnit" class="mute"></div><div id="pSave" class="save"></div>
    <div class="opt"><span>Cor</span><div class="chips" id="cC">${p.colors.map(id=>{const x=COLORS[id];return `<button class="chip" data-c="${id}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${x.hex};border:1px solid #999;vertical-align:-2px;margin-right:6px"></i>${x.n}</button>`}).join('')}</div></div>
-   <div class="opt"><span>Kit</span><div class="chips" id="cK">${KITS.map(k=>kit(k.q,p)).map(k=>`<button class="chip" data-q="${k.q}">${k.q===1?'1 unidade':'Kit '+k.q}<small>${brl(k.u)}/un${k.free?' · frete grátis':''}</small></button>`).join('')}</div></div>
+   <div class="opt"><span>Kit</span><div class="chips" id="cK">${KITS.map(k=>kit(k.q,p)).map(k=>`<button class="chip" data-q="${k.q}">${k.q===1?'1 unidade':'Kit '+k.q}<small>${brl(k.u)}/un</small></button>`).join('')}</div></div>
    <div class="opt"><span>Quantidade de kits</span><div class="qty"><button id="m" aria-label="Menos">−</button><span id="n">1</span><button id="pl" aria-label="Mais">+</button></div></div>
    <div class="buy"><button class="btn pri" id="add" style="flex:1">Adicionar ao carrinho</button><button class="btn dark" id="now">Comprar agora</button></div>
 
@@ -253,7 +253,7 @@ function product(id){
  <section class="sec"><h2>Como funciona</h2>
   <div class="steps">
    <div><b>1</b><h3>Grave o link</h3><p class="mute">Use qualquer app gratuito de gravação NFC ou o Starsite para apontar a placa para o link do cliente.</p></div>
-   <div><b>2</b><h3>Instale no balcão</h3><p class="mute">Base de apoio: fica em pé sozinha. Fica no caixa, na mesa ou na parede, à vista do cliente.</p></div>
+   <div><b>2</b><h3>Instale no balcão</h3><p class="mute">Base de apoio: fica em pé sozinha. Fica no caixa, no balcão ou na mesa, à vista do cliente.</p></div>
    <div><b>3</b><h3>O cliente aproxima</h3><p class="mute">O celular abre o link na hora, sem app e sem câmera.</p></div>
   </div>
   <h3 style="margin-top:30px">Para quem vender</h3><p class="mute">${p.use}</p>
