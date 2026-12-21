@@ -27,10 +27,17 @@ export default async function handler(req, res) {
       const peso = Math.max(0.3, +(qtd * 0.08 + 0.1).toFixed(2));
       const altura = Math.min(60, Math.max(4, Math.ceil(qtd / 5) * 2 + 2));
       const e = o.end || {};
+      // escolhe automaticamente o serviço mais barato (PAC, SEDEX ou Mini Envios)
+      let melhor = Number(servico) || 1;
+      try {
+        const cot = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(e.cep || '').replace(/\D/g, '') }, services: '1,2,17', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: { height: altura, width: 16, length: 22, weight: peso } });
+        const ok = (Array.isArray(cot) ? cot : []).filter(s => s.price && !s.error).sort((x, y) => +x.price - +y.price);
+        if (ok[0]) melhor = +ok[0].id;
+      } catch {}
       const body = {
         from: REM,
         to: { name: o.cliente.nome, address: e.rua, number: e.num || 'S/N', complement: e.comp || '', district: e.bairro || 'Centro', city: e.cidade, state_abbr: (e.uf || '').toUpperCase(), postal_code: String(e.cep || '').replace(/\D/g, ''), email: o.cliente.email || undefined, document: String(o.cliente.doc || doc || '').replace(/\D/g, '') },
-        service: Number(servico) || 1,
+        service: melhor,
         products: o.itens.filter(i => i.id !== 'starsite').map(i => ({ name: i.titulo.slice(0, 60), quantity: i.qtd, unitary_value: i.unit })),
         volumes: { height: altura, width: 16, length: 22, weight: peso },
         options: { insurance_value: 0, receipt: false, own_hand: false, non_commercial: true },
