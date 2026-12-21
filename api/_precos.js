@@ -1,5 +1,5 @@
-export const UNIT = { google: 34.90, pix: 34.90, whatsapp: 34.90, instagram: 34.90, cardapio: 34.90, quadrada: 24.90 };
-export const NOMES = { google: 'Placa Avaliação Google NFC', pix: 'Placa Pix NFC', whatsapp: 'Placa WhatsApp NFC', instagram: 'Placa Instagram NFC', cardapio: 'Placa Cardápio Digital NFC', quadrada: 'Placa Acrílica Avaliação Google NFC' };
+export const UNIT = { variado: 34.90, google: 34.90, pix: 34.90, whatsapp: 34.90, instagram: 34.90, cardapio: 34.90, quadrada: 24.90 };
+export const NOMES = { variado: 'Kit Variado', google: 'Placa Avaliação Google NFC', pix: 'Placa Pix NFC', whatsapp: 'Placa WhatsApp NFC', instagram: 'Placa Instagram NFC', cardapio: 'Placa Cardápio Digital NFC', quadrada: 'Placa Acrílica Avaliação Google NFC' };
 export const DESC = { 1: 0, 10: 2, 50: 4, 100: 6 };
 export const FIXO = { pix: { 1: 39.90 } };
 export const STARSITE = 49.90;
@@ -17,10 +17,17 @@ export function montar(cart, starsite) {
   const itens = []; let sub = 0, units = 0;
   for (const i of cart) {
     if (!(i.p in UNIT) || !(i.q in DESC)) throw new Error('Produto inválido');
+    let mixT = '';
+    if (i.p === 'variado') {
+      const ok = ['google', 'pix', 'whatsapp', 'instagram', 'cardapio'], cores = ['preto', 'branco', 'tiffany'];
+      const m = Array.isArray(i.mix) ? i.mix : [];
+      if (+i.q !== 10 || m.reduce((a, x) => a + (parseInt(x.n) || 0), 0) !== 10 || m.some(x => !ok.includes(x.p) || !cores.includes(x.c))) throw new Error('Kit variado inválido');
+      mixT = ': ' + m.map(x => `${parseInt(x.n)}x ${x.p} ${x.c}`).join(', ');
+    }
     const n = Math.max(1, Math.min(100, parseInt(i.n) || 1));
     const unit = (FIXO[i.p] && FIXO[i.p][i.q]) || +(UNIT[i.p] - DESC[i.q]).toFixed(2), qtd = i.q * n;
     sub += unit * qtd; units += qtd;
-    itens.push({ id: `${i.p}-${i.c}-${i.q}`, titulo: `${NOMES[i.p]} (${i.c}) - ${i.q === 1 ? '1 unidade' : 'Kit ' + i.q}${n > 1 ? ' x' + n : ''}`, qtd, unit });
+    itens.push({ id: `${i.p}-${i.c}-${i.q}`, titulo: `${NOMES[i.p]} (${i.c}) - ${i.q === 1 ? '1 unidade' : 'Kit ' + i.q}${n > 1 ? ' x' + n : ''}${mixT}`, qtd, unit });
   }
   if (!itens.length) throw new Error('Carrinho vazio');
   if (starsite) { itens.push({ id: 'starsite', titulo: 'Assinatura Starsite (1º mês)', qtd: 1, unit: STARSITE }); sub += STARSITE; }

@@ -137,13 +137,14 @@ const PIX_CHAVE='50654553000136', PIX_TITULAR='Trechos Lendários', PIX_NOME_VIT
 const CARTAO_LINK='https://link.mercadopago.com.br/star7produtos'; // link de pagamento do cartão (vazio = combina pelo WhatsApp)
 const UNIT=34.90, STARSITE=49.90, FRETE_GRATIS=1500;
 const KITS=[{q:1,d:0},{q:10,d:2},{q:50,d:4},{q:100,d:6}]; // desconto por unidade em cada kit
-const COLORS={azul:{n:'Azul e branco',hex:'#1f3f9e'},preto:{n:'Preto',hex:'#111'},branco:{n:'Branco',hex:'#f4f4f4'},tiffany:{n:'Branco + tiffany',hex:'#7fe3cf'}};
+const COLORS={misto:{n:'Mix de modelos',hex:'conic-gradient(#111 0 50%,#f4f4f4 0)'},azul:{n:'Azul e branco',hex:'#1f3f9e'},preto:{n:'Preto',hex:'#111'},branco:{n:'Branco',hex:'#f4f4f4'},tiffany:{n:'Branco + tiffany',hex:'#7fe3cf'}};
 const PRODUCTS=[
  {id:'google',n:'Placa Avaliação Google NFC',s:'Avaliações 5 estrelas com um toque do celular.',colors:['preto','branco'],unit:34.90,use:'Restaurantes, salões, clínicas, lojas — qualquer negócio que vive de reputação no Google.'},
  {id:'pix',n:'Placa Pix NFC',s:'Chave Pix na tela do cliente, sem erro de digitação.',colors:['preto','branco','tiffany'],unit:34.90,fixo:{1:39.90},use:'Comércios, feiras, ambulantes e prestadores de serviço.'},
  {id:'whatsapp',n:'Placa WhatsApp NFC',s:'Abre a conversa com o negócio na hora.',colors:['preto','branco'],unit:34.90,use:'Delivery, atendimento, orçamento e pós-venda.'},
  {id:'instagram',n:'Placa Instagram NFC',s:'Novos seguidores direto no balcão.',colors:['preto','branco'],unit:34.90,use:'Lojas, cafés, estúdios e marcas que vendem pelo Instagram.'},
  {id:'quadrada',n:'Placa Acrílica Avaliação Google NFC',s:'Placa quadrada em acrílico, impressão UV, para porta, vidro ou balcão.',colors:['azul','preto'],unit:24.90,extra:{azul:['porta','balcao','qualidade'],preto:['preto-balcao']},kitImg:{1:'1un',10:'10un',50:'50un',100:'100un'},use:'Recepções, lojas, clínicas e restaurantes — fixa na porta de vidro ou no balcão.'},
+ {id:'variado',n:'Kit Variado · 10 placas',s:'Monte seu kit com até 10 modelos e cores diferentes, pelo preço do kit 10.',colors:['misto'],unit:34.90,variado:true,use:'Ideal para começar a revender: leve um pouco de cada modelo e descubra o que mais vende na sua região.'},
  {id:'cardapio',n:'Placa Cardápio Digital NFC',s:'Cardápio aberto na mesa em 1 segundo.',colors:['branco','preto'],unit:34.90,use:'Restaurantes, lanchonetes e bares — combina com o Cardápio Digital do Starsite.'}
 ];
 // Frete estimado por região (1º dígito do CEP). Origem: Bauru-SP.
@@ -226,6 +227,7 @@ function sim(){
 
 function product(id){
  const p=P(id); if(!p)return home();
+ if(p.variado)return variado(p);
  let c=p.colors[0],q=10,n=1;
  app.innerHTML=`<div class="wrap"><p style="margin-top:20px"><a href="#loja" class="mute">← Produtos</a></p>
  <div class="pp">
@@ -288,6 +290,27 @@ function product(id){
 }
 
 const NNE={4:18.90,5:19.90,6:24.90}; // frete da unidade avulsa para Norte/Nordeste
+const MIXOPC=PRODUCTS.filter(p=>!p.variado&&p.id!=='quadrada').flatMap(p=>p.colors.map(c=>({p:p.id,c})));
+const mixTxt=m=>m.map(x=>`${x.n}× ${P(x.p).n.replace('Placa ','').replace(' NFC','')} ${COLORS[x.c].n.toLowerCase()}`).join(', ');
+function variado(p){
+ const sel={};let n=1;
+ app.innerHTML=`<div class="wrap"><p style="margin-top:20px"><a href="#loja" class="mute">← Produtos</a></p><div class="pp">
+  <div><div class="gal">${pic(p,'misto')}</div></div>
+  <div><span class="tag">Frete grátis · monte do seu jeito</span><h1 style="font-size:clamp(28px,4vw,42px)">${p.n}</h1><p class="mute">${p.s}</p>
+  <div class="price">${brl(kit(10,p).u*10)}</div><div class="mute">10 placas · ${brl(kit(10,p).u)} por unidade</div>
+  <div class="opt"><span>Escolha as 10 placas <b id="vCnt">0/10</b></span><div id="vList"></div></div>
+  <div class="opt"><span>Quantidade de kits</span><div class="qty"><button id="m" aria-label="Menos">−</button><span id="n">1</span><button id="pl" aria-label="Mais">+</button></div></div>
+  <div class="buy"><button class="btn pri" id="add" style="flex:1" disabled>Escolha 10 placas</button></div>
+  <p class="note">A placa acrílica quadrada não entra no kit variado.</p></div></div></div>`;
+ const draw=()=>{const tot=Object.values(sel).reduce((a,b)=>a+b,0);
+  $('#vList').innerHTML=MIXOPC.map((o,ix)=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><div style="width:52px;height:52px;border-radius:10px;overflow:hidden;flex:none">${pic(P(o.p),o.c)}</div><div style="flex:1"><b style="font-size:14px">${P(o.p).n.replace(' NFC','')}</b><div class="mute" style="font-size:13px">${COLORS[o.c].n}</div></div><div class="qty"><button data-v="${ix}" data-s="-1" aria-label="Menos">−</button><span>${sel[ix]||0}</span><button data-v="${ix}" data-s="1" aria-label="Mais" ${tot>=10?'disabled':''}>+</button></div></div>`).join('');
+  $('#vCnt').textContent=tot+'/10';$('#n').textContent=n;
+  const b=$('#add');b.disabled=tot!==10;b.textContent=tot===10?'Adicionar ao carrinho':`Escolha mais ${10-tot} placa${10-tot>1?'s':''}`};
+ $('#vList').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=b.dataset.v;sel[k]=Math.max(0,(sel[k]||0)+ +b.dataset.s);if(!sel[k])delete sel[k];draw()};
+ $('#m').onclick=()=>{n=Math.max(1,n-1);draw()};$('#pl').onclick=()=>{n++;draw()};
+ $('#add').onclick=()=>{const mix=Object.entries(sel).map(([k,v])=>({...MIXOPC[k],n:v}));cart.push({p:'variado',c:'misto',q:10,n,mix});save();location.hash='carrinho'};
+ draw();
+}
 function frete(cep,units,sub,paid=units,av=false){
  const d=cep.replace(/\D/g,''); if(d.length!==8)return null;
  const r=REG[d[0]], w=Math.ceil(units*0.06*1.2); // ~60g por placa + embalagem
@@ -324,7 +347,7 @@ function cartView(){
  const render=()=>{
   {const av=cart.every(i=>i.q===1),bl=document.getElementById('pmBol');if(bl){bl.hidden=av;const r=bl.querySelector('input');if(av&&r.checked)$('#pmPix').checked=true}}
   {const b=$('#ck button.pri'),m=(document.querySelector('input[name=pm]:checked')||{}).value;if(b&&!b.disabled)b.textContent=m==='pix'?'Pagar com Pix':'Ir para o pagamento'}
-  $('#lst').innerHTML=cart.map((i,x)=>{const p=P(i.p),k=kp(i);return `<li><div class="th">${pic(p,i.c)}</div><div><b>${p.n}</b><div class="mute" style="font-size:14px">${COLORS[i.c].n} · ${i.q===1?'1 unidade':'Kit '+i.q} · ${brl(k.u)}/un</div><div class="qty" style="margin-top:6px"><button data-d="${x}" aria-label="Menos">−</button><span>${i.n}</span><button data-i="${x}" aria-label="Mais">+</button></div></div><div style="text-align:right"><b>${brl(k.u*i.q*i.n)}</b><br><button data-r="${x}" style="border:0;min-height:36px;padding:0;color:var(--mute);background:none;font-weight:500">Remover</button></div></li>`}).join('');
+  $('#lst').innerHTML=cart.map((i,x)=>{const p=P(i.p),k=kp(i);return `<li><div class="th">${pic(p,i.c)}</div><div><b>${p.n}</b><div class="mute" style="font-size:14px">${i.mix?mixTxt(i.mix):COLORS[i.c].n} · ${i.q===1?'1 unidade':'Kit '+i.q} · ${brl(k.u)}/un</div><div class="qty" style="margin-top:6px"><button data-d="${x}" aria-label="Menos">−</button><span>${i.n}</span><button data-i="${x}" aria-label="Mais">+</button></div></div><div style="text-align:right"><b>${brl(k.u*i.q*i.n)}</b><br><button data-r="${x}" style="border:0;min-height:36px;padding:0;color:var(--mute);background:none;font-weight:500">Remover</button></div></li>`}).join('');
   const s=sub(),eco=cart.reduce((a,i)=>a+Math.max(0,P(i.p).unit-kp(i).u)*i.q*i.n,0);
   $('#sum').innerHTML=`<div><span>${units()} placas</span><span>${brl(s)}</span></div>${eco?`<div class="save"><span>Economia nos kits</span><span>−${brl(eco)}</span></div>`:''}${ss()?`<div><span>Starsite (1º mês)</span><span>${brl(STARSITE)}</span></div>`:''}<div class="mute"><span>Frete</span><span>calcule acima</span></div><div class="tot"><span>Total</span><span>${brl(s+(ss()?STARSITE:0))}</span></div><div class="note">Revenda estimada: ${brl(units()*80)} a ${brl(units()*120)}</div>`;
  };
@@ -338,7 +361,7 @@ function cartView(){
  $('#ck').onsubmit=async e=>{e.preventDefault();
   const f=frete($('#ckCep').value,units(),sub(),paidU(),soAv()); if(!f){$('#ckOut').innerHTML='<p class="note">CEP de entrega inválido.</p>';return}
   const o=f.opts.find(o=>o.n===$('#ckEnv').value),tot=sub()+o.v+(ss()?STARSITE:0);
-  let txt=`Pedido Starsite Store\n${cart.map(i=>`- ${P(i.p).n} | ${i.c} | ${i.q===1?'1 un':'Kit '+i.q} x${i.n} = ${brl(kp(i).u*i.q*i.n)}`).join('\n')}${ss()?`\n- Assinatura Starsite: ${brl(STARSITE)}/mês`:''}\nFrete ${o.n}: ${o.v?brl(o.v):'Grátis'}\nTotal: ${brl(tot)}\nNome: ${$('#ckNome').value}\nWhatsApp: ${$('#ckTel').value}\nEndereço: ${$('#ckRua').value}, ${$('#ckNum').value} ${$('#ckComp').value} - ${$('#ckBairro').value}, ${$('#ckCidade').value}/${$('#ckUF').value} - CEP ${$('#ckCep').value}`;
+  let txt=`Pedido Starsite Store\n${cart.map(i=>`- ${P(i.p).n} | ${i.mix?mixTxt(i.mix):i.c} | ${i.q===1?'1 un':'Kit '+i.q} x${i.n} = ${brl(kp(i).u*i.q*i.n)}`).join('\n')}${ss()?`\n- Assinatura Starsite: ${brl(STARSITE)}/mês`:''}\nFrete ${o.n}: ${o.v?brl(o.v):'Grátis'}\nTotal: ${brl(tot)}\nNome: ${$('#ckNome').value}\nWhatsApp: ${$('#ckTel').value}\nEndereço: ${$('#ckRua').value}, ${$('#ckNum').value} ${$('#ckComp').value} - ${$('#ckBairro').value}, ${$('#ckCidade').value}/${$('#ckUF').value} - CEP ${$('#ckCep').value}`;
   const metodo=document.querySelector('input[name=pm]:checked').value;
   const online=/vercel\.app$|star7/.test(location.hostname);
   if(metodo!=='pix'&&!online){$('#ckOut').innerHTML=`<div class="box" style="background:var(--soft)"><h3>Pagamento no cartão e boleto</h3><p class="mute">Esta é a prévia da loja. Para pagar no cartão, débito ou boleto, use a loja oficial:</p><a class="btn pri" style="width:100%" href="https://star7-loja.vercel.app" target="_blank" rel="noopener">Abrir star7-loja.vercel.app</a></div>`;return}
