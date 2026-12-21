@@ -11,79 +11,116 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
 h1,h2,h3{font-family:"Space Grotesk",sans-serif;margin:0 0 .3em}
-.wrap{max-width:1240px;margin:0 auto;padding:20px 16px}
-button,input,select{font:inherit;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
-button{cursor:pointer;font-weight:600}.pri{background:var(--grad);border:0;color:#04211b}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px}
+button,input{font:inherit;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:default}.pri{background:var(--grad);border:0;color:#04211b}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.kpi b{display:block;font:700 26px "Space Grotesk"}.kpi span{color:var(--mute);font-size:13px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tabs button[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}
-.ped{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:16px}
-@media(max-width:820px){.ped{grid-template-columns:minmax(0,1fr)}}
-.st{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px}
-.aguardando{background:#fff3cd;color:#7a5600}.pago{background:#d1f7e9;color:#07614f}.enviado{background:#dbe8ff;color:#1f3f9e}.cancelado,.recusado{background:#fde2e2;color:#8f1d1d}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.sync{font-size:13px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font:700 24px "Space Grotesk"}.kpi span{color:var(--mute);font-size:13px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.flow button{min-height:64px;text-align:left;display:flex;flex-direction:column;justify-content:center;border-width:2px}
+.flow button small{color:var(--mute);font-weight:500}.flow button b{font:700 22px "Space Grotesk"}
+.flow button[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.ped{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:28px minmax(0,1.4fr) minmax(0,1fr) auto;gap:14px}
+@media(max-width:860px){.ped{grid-template-columns:28px minmax(0,1fr)}.ped>.c3,.ped>.acts{grid-column:2}}
+.ped input[type=checkbox]{width:20px;min-height:20px;margin-top:4px;accent-color:var(--ac)}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;margin-left:6px}
+.aguardando{background:#fff3cd;color:#7a5600}.confirmado{background:#d1f7e9;color:#07614f}.envio{background:#e6dcff;color:#4b2a9e}.enviado{background:#dbe8ff;color:#1f3f9e}.cancelado,.recusado{background:#fde2e2;color:#8f1d1d}
 .mute{color:var(--mute)}ul{margin:6px 0;padding-left:18px}
-.acts{display:flex;flex-direction:column;gap:8px;min-width:190px}
+.acts{display:flex;flex-direction:column;gap:6px;min-width:200px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.tools a{color:inherit;font-size:13px;border:1px solid var(--line);border-radius:99px;padding:4px 12px;text-decoration:none;background:var(--card)}
 #login{max-width:360px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:12px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b1214;color:#fff;padding:10px 16px;border-radius:12px;display:none;max-width:90vw;z-index:9}
 </style>
 </head>
 <body>
 <form id="login"><h2>Painel STAR7</h2><p class="mute" style="margin:0">Acesso só do dono da loja.</p><input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required><button class="pri">Entrar</button><p id="lerr" class="mute"></p></form>
 <div class="wrap" id="app" hidden>
- <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><h1>Pedidos</h1><div style="display:flex;gap:8px"><button id="sim">Simular pedido pago</button><button id="atual">Atualizar</button><button id="sair">Sair</button></div></div>
+ <div class="top"><h1>Pedidos</h1><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sync" id="sync"></span><button id="atual" class="pri">Sincronizar agora</button><button id="sair">Sair</button></div></div>
+ <div class="tools"><a href="https://www.mercadopago.com.br/activities" target="_blank" rel="noopener">Mercado Pago · vendas</a><a href="https://web.superfrete.com/#/minhas-etiquetas" target="_blank" rel="noopener">SuperFrete · pagar etiquetas</a><a href="https://star7-loja.vercel.app" target="_blank" rel="noopener">Ver loja</a><span class="mute" id="sfSaldo" style="font-size:13px;align-self:center"></span></div>
  <div class="kpis" id="kpis"></div>
- <div class="tabs" id="tabs"></div>
+ <div class="flow" id="flow"></div>
+ <div class="bar" id="bulk"></div>
  <input id="busca" type="search" placeholder="Buscar por nome, nº do pedido, cidade…" style="width:100%;margin-bottom:12px">
  <div id="lista"></div>
 </div>
+<div id="msg" role="status"></div>
 <script>
 {
 const $=s=>document.querySelector(s), brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Remetente das etiquetas (edite aqui)
-const REM={nome:'STAR7 Produtos Digitais',doc:'CNPJ 50.654.553/0001-36',end:'Rua Henrique Hunzicker, 4-69',bairro:'',cidade:'Bauru',uf:'SP',cep:'17032-340',tel:'(14) 99722-1281'};
+const REM={nome:'STAR7 Produtos Digitais',doc:'CNPJ 50.654.553/0001-36',end:'Rua Henrique Hunzicker, 4-69',cidade:'Bauru',uf:'SP',cep:'17032-340',tel:'(14) 99722-1281'};
 const MET={pix:'Pix',credito:'Cartão de crédito',debito:'Cartão de débito',boleto:'Boleto'};
-const ST={aguardando:'Aguardando pagamento',pago:'Pago · a enviar',enviado:'Enviado',cancelado:'Cancelado',recusado:'Recusado'};
-let senha='',pedidos=[],filtro='pago';
+const SFST={pending:'etiqueta gerada · falta pagar no SuperFrete',released:'etiqueta paga · pronta para imprimir',posted:'postado',delivered:'entregue',canceled:'etiqueta cancelada'};
+const etapa=p=>p.status==='cancelado'?'cancelado':p.status==='recusado'?'recusado':p.status==='enviado'?'enviado':p.status==='aguardando'?'aguardando':p.sf&&p.sf.status!=='canceled'?'envio':'confirmado';
+const ETAPAS=[['todos','Pedidos emitidos',''],['aguardando','Aguardando pagamento','Pix: confirmar'],['confirmado','Pagamento confirmado','gerar etiqueta'],['envio','Aguardando envio','imprimir e postar'],['enviado','Enviados','a caminho'],['recusado','Recusados / cancelados','']];
+let senha='',pedidos=[],filtro='confirmado',sel=new Set(),saldoSF=null,ult=0;
 try{senha=sessionStorage.getItem('adm')||''}catch(e){}
-async function api(method,body){const r=await fetch('/api/admin',{method,headers:{'x-senha':senha,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Erro');return j}
-async function carregar(){try{pedidos=(await api('GET')).pedidos;$('#login').hidden=true;$('#app').hidden=false;draw()}catch(e){$('#login').hidden=false;$('#app').hidden=true;$('#lerr').textContent=senha?e.message:''}}
+const toast=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',5000)};
+async function call(url,method,body){const r=await fetch(url,{method,headers:{'x-senha':senha,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Erro');return j}
+async function carregar(){$('#atual').disabled=true;$('#sync').textContent='Sincronizando com Mercado Pago e SuperFrete…';
+ try{const j=await call('/api/sync','GET');pedidos=j.pedidos;saldoSF=j.saldoSF;ult=j.em;$('#login').hidden=true;$('#app').hidden=false;draw()}
+ catch(e){if(/senha/i.test(e.message)){$('#login').hidden=false;$('#app').hidden=true;$('#lerr').textContent=senha?e.message:''}else toast(e.message)}
+ $('#atual').disabled=false;$('#sync').textContent=ult?'Atualizado às '+new Date(ult).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · atualiza sozinho a cada 1 min':''}
 function draw(){
- const pagos=pedidos.filter(p=>p.status==='pago'||p.status==='enviado'), hoje=new Date();hoje.setHours(0,0,0,0);
- const mes=new Date(hoje.getFullYear(),hoje.getMonth(),1).getTime();
- const fat=pagos.reduce((a,p)=>a+p.total,0), fatMes=pagos.filter(p=>(p.pagoEm||p.criado)>=mes).reduce((a,p)=>a+p.total,0);
- const cont=s=>pedidos.filter(p=>p.status===s).length;
- $('#kpis').innerHTML=[['Faturado no mês',brl(fatMes)],['Faturado total',brl(fat)],['A enviar',cont('pago')],['Aguardando pagamento',cont('aguardando')],['Enviados',cont('enviado')],['Placas vendidas',pagos.reduce((a,p)=>a+p.itens.filter(i=>i.id!=='starsite').reduce((b,i)=>b+i.qtd,0),0)]].map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${v}</b></div>`).join('');
- const F=[['pago','A enviar'],['aguardando','Aguardando pagamento'],['enviado','Enviados'],['todos','Todos'],['cancelado','Cancelados']];
- $('#tabs').innerHTML=F.map(([k,l])=>`<button data-f="${k}" aria-pressed="${filtro===k}">${l} (${k==='todos'?pedidos.length:cont(k)})</button>`).join('');
+ const em=k=>p=>k==='recusado'?['recusado','cancelado'].includes(etapa(p)):etapa(p)===k;
+ const conta=k=>k==='todos'?pedidos.length:pedidos.filter(em(k)).length;
+ const pagos=pedidos.filter(p=>['confirmado','envio','enviado'].includes(etapa(p))),mes=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
+ const fatMes=pagos.filter(p=>(p.pagoEm||p.criado)>=mes).reduce((a,p)=>a+p.total,0),fat=pagos.reduce((a,p)=>a+p.total,0);
+ const fretes=pagos.reduce((a,p)=>a+((p.sf&&p.sf.valor)||0),0),taxas=pagos.reduce((a,p)=>a+(p.mp&&p.mp.liquido?p.mp.valor-p.mp.liquido:0),0);
+ $('#kpis').innerHTML=[['Faturado no mês',brl(fatMes)],['Faturado total',brl(fat)],['Fretes (SuperFrete)',brl(fretes)],['Taxas Mercado Pago',brl(taxas)],['Placas vendidas',pagos.reduce((a,p)=>a+p.itens.filter(i=>i.id!=='starsite').reduce((b,i)=>b+i.qtd,0),0)]].map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${v}</b></div>`).join('');
+ $('#sfSaldo').textContent=saldoSF!=null?'Saldo SuperFrete: '+brl(saldoSF):'';
+ $('#flow').innerHTML=ETAPAS.map(([k,l,s])=>`<button data-f="${k}" aria-pressed="${filtro===k}"><small>${l}</small><b>${conta(k)}</b>${s?`<small>${s}</small>`:''}</button>`).join('');
  const q=$('#busca').value.toLowerCase();
- const L=pedidos.filter(p=>(filtro==='todos'||p.status===filtro||(filtro==='cancelado'&&p.status==='recusado'))&&(!q||JSON.stringify([p.id,p.cliente,p.end]).toLowerCase().includes(q)));
- $('#lista').innerHTML=L.length?L.map(p=>{const e=p.end||{},c=p.cliente||{},tel=String(c.tel||'').replace(/\D/g,'');
+ const L=pedidos.filter(p=>(filtro==='todos'||em(filtro)(p))&&(!q||JSON.stringify([p.id,p.cliente,p.end]).toLowerCase().includes(q)));
+ [...sel].forEach(id=>{if(!L.some(p=>p.id===id))sel.delete(id)});
+ $('#bulk').innerHTML=L.length?`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="selAll" style="width:20px;min-height:20px" ${sel.size&&sel.size===L.length?'checked':''}> Selecionar todos (${sel.size}/${L.length})</label>${filtro==='confirmado'?`<button class="pri" data-bulk="gerar" ${sel.size?'':'disabled'}>Gerar etiquetas (${sel.size})</button>`:''}${filtro==='envio'?`<button class="pri" data-bulk="imprimir" ${sel.size?'':'disabled'}>Imprimir etiquetas (${sel.size})</button><a href="https://web.superfrete.com/#/minhas-etiquetas" target="_blank" rel="noopener"><button type="button">Pagar etiquetas no SuperFrete</button></a>`:''}${filtro==='aguardando'?`<span class="mute" style="font-size:13px">Pix: confira no app do C6 e clique em Confirmar. Cartão e boleto confirmam sozinhos.</span>`:''}`:'';
+ $('#lista').innerHTML=L.length?L.map(p=>{const e=p.end||{},c=p.cliente||{},tel=String(c.tel||'').replace(/\D/g,''),et=etapa(p);
   const end=`${e.rua||''}, ${e.num||''} ${e.comp||''} - ${e.bairro||''}, ${e.cidade||''}/${e.uf||''} - CEP ${e.cep||''}`;
-  return `<div class="ped"><div><h3>#${esc(p.id)} ${p.simulado?'<span class="st cancelado">SIMULAÇÃO</span> ':''}<span class="st ${esc(p.status)}">${ST[p.status]||esc(p.status)}</span></h3>
-   <div class="mute">${new Date(p.criado).toLocaleString('pt-BR')} · ${MET[p.metodo]||esc(p.metodo)}${p.mp&&p.mp.parcelas>1?' · '+p.mp.parcelas+'x':''} · ${esc(p.envio)}</div>
+  const rot={aguardando:'Aguardando pagamento',confirmado:'Pagamento confirmado',envio:'Aguardando envio',enviado:'Enviado',recusado:'Recusado',cancelado:'Cancelado'}[et];
+  return `<div class="ped"><input type="checkbox" data-sel="${esc(p.id)}" ${sel.has(p.id)?'checked':''} aria-label="Selecionar pedido ${esc(p.id)}">
+   <div><h3>#${esc(p.id)}<span class="st ${et}">${rot}</span>${p.simulado?'<span class="st cancelado">SIMULAÇÃO</span>':''}</h3>
+   <div class="mute">${new Date(p.criado).toLocaleString('pt-BR')} · ${MET[p.metodo]||esc(p.metodo)}${p.mp&&p.mp.parcelas>1?' · '+p.mp.parcelas+'x':''}${p.mp&&p.mp.status&&p.mp.status!=='approved'?' · Mercado Pago: '+esc(p.mp.detalhe||p.mp.status):''}</div>
    <ul>${p.itens.map(i=>`<li>${esc(i.titulo)} — ${i.qtd} un · ${brl(i.unit*i.qtd)}</li>`).join('')}</ul>
-   <b>Total ${brl(p.total)}</b>${p.frete?` <span class="mute">(frete ${brl(p.frete)})</span>`:' <span class="mute">(frete grátis)</span>'}${p.mp&&p.mp.liquido?` <span class="mute">· líquido MP ${brl(p.mp.liquido)}</span>`:''}${p.sf?`<div class="mute">SuperFrete: ${esc(p.sf.status)}${p.sf.valor?` · <b>frete a pagar ${brl(p.sf.valor)}</b> · lucro do pedido ${brl(p.total-p.sf.valor)}`:''}</div>`:''}${p.rastreio?`<div>Rastreio: <b>${esc(p.rastreio)}</b></div>`:''}</div>
-   <div><b>${esc(c.nome)}</b><div class="mute">${esc(c.email)}</div><div>${esc(end)}</div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${p.sf?`<button data-sf="imprimir" data-id="${esc(p.id)}">Imprimir etiqueta SuperFrete</button><button data-sf="status" data-id="${esc(p.id)}">Atualizar rastreio</button>`:`<button data-sf="gerar" data-id="${esc(p.id)}">Gerar etiqueta SuperFrete</button>`}<button data-print="etiqueta" data-id="${esc(p.id)}">Etiqueta simples</button><button data-print="pedido" data-id="${esc(p.id)}">Pedido / declaração</button><button data-copy="${esc(c.nome+'\n'+end)}">Copiar endereço</button>${tel?`<a href="https://wa.me/55${esc(tel.replace(/^55/,''))}" target="_blank" rel="noopener"><button type="button">WhatsApp</button></a>`:''}</div></div>
-   <div class="acts">${p.status==='aguardando'?`<button class="pri" data-a="pago" data-id="${esc(p.id)}">Confirmar pagamento</button>`:''}${p.status==='pago'?`<input placeholder="Código de rastreio" id="r-${esc(p.id)}"><button class="pri" data-a="enviado" data-id="${esc(p.id)}">Marcar como enviado</button>`:''}${p.status!=='cancelado'&&p.status!=='enviado'?`<button data-a="cancelado" data-id="${esc(p.id)}">Cancelar</button>`:''}${p.status==='cancelado'?`<button data-a="aguardando" data-id="${esc(p.id)}">Reabrir</button>`:''}</div></div>`}).join(''):'<p class="mute">Nenhum pedido aqui.</p>';
+   <b>Total ${brl(p.total)}</b> <span class="mute">${p.frete?'(frete cobrado '+brl(p.frete)+')':'(frete grátis)'}${p.mp&&p.mp.liquido?' · líquido MP '+brl(p.mp.liquido):''}</span>
+   ${p.sf?`<div style="margin-top:4px">SuperFrete: <b>${SFST[p.sf.status]||esc(p.sf.status)}</b>${p.sf.valor?' · frete '+brl(p.sf.valor)+' · sobra '+brl(p.total-p.sf.valor):''}</div>`:''}${p.rastreio?`<div>Rastreio: <b>${esc(p.rastreio)}</b></div>`:''}</div>
+   <div class="c3"><b>${esc(c.nome)}</b><div class="mute">${esc(c.email)}${c.doc?' · doc '+esc(c.doc):''}</div><div>${esc(end)}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button data-copy="${esc(c.nome+'\n'+end)}">Copiar endereço</button>${tel?`<a href="https://wa.me/55${esc(tel.replace(/^55/,''))}" target="_blank" rel="noopener"><button type="button">WhatsApp</button></a>`:''}</div></div>
+   <div class="acts">
+    ${et==='aguardando'?`<button class="pri" data-a="pago" data-id="${esc(p.id)}">Confirmar pagamento</button>`:''}
+    ${et==='confirmado'?`<button class="pri" data-sf="gerar" data-id="${esc(p.id)}">Gerar etiqueta (frete mais barato)</button>`:''}
+    ${et==='envio'?`<button class="pri" data-sf="imprimir" data-id="${esc(p.id)}">Imprimir etiqueta</button><input placeholder="Rastreio (se não vier sozinho)" id="r-${esc(p.id)}"><button data-a="enviado" data-id="${esc(p.id)}">Marcar como enviado</button>`:''}
+    ${['confirmado','envio','enviado'].includes(et)?`<button data-print="pedido" data-id="${esc(p.id)}">Pedido / declaração</button>`:''}
+    ${['aguardando','confirmado','envio'].includes(et)?`<button data-a="cancelado" data-id="${esc(p.id)}">Cancelar</button>`:''}
+    ${['cancelado','recusado'].includes(et)?`<button data-a="aguardando" data-id="${esc(p.id)}">Reabrir</button>`:''}
+   </div></div>`}).join(''):'<p class="mute">Nenhum pedido nesta etapa.</p>';
 }
-$('#login').addEventListener('submit',e=>{e.preventDefault();senha=$('#senha').value;try{sessionStorage.setItem('adm',senha)}catch(e){}carregar()});
-$('#sair').onclick=()=>{senha='';try{sessionStorage.removeItem('adm')}catch(e){}location.reload()};
-$('#atual').onclick=carregar;
-$('#sim').onclick=async()=>{try{const j=await api('POST',{acao:'simular'});pedidos.unshift(j.pedido);filtro='pago';draw()}catch(x){alert(x.message)}};
-function imprimir(tipo,p){const e=p.end||{},c=p.cliente||{};let fr=document.getElementById('prt');if(fr)fr.remove();fr=document.createElement('iframe');fr.id='prt';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);const w=fr.contentWindow;
- const dest=`<b>${esc(c.nome)}</b><br>${esc(e.rua)}, ${esc(e.num)} ${esc(e.comp)}<br>${esc(e.bairro)}<br>${esc(e.cidade)}/${esc(e.uf)}<br><b>CEP ${esc(e.cep)}</b><br>Tel. ${esc(c.tel)}`;
- const rem=`${REM.nome}<br>${REM.doc}<br>${REM.end}<br>${REM.bairro?REM.bairro+' · ':''}${REM.cidade}/${REM.uf}<br>CEP ${REM.cep} · ${REM.tel}`;
+function imprimir(p){const e=p.end||{},c=p.cliente||{};let fr=document.getElementById('prt');if(fr)fr.remove();fr=document.createElement('iframe');fr.id='prt';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);const w=fr.contentWindow;
+ const dest=`<b>${esc(c.nome)}</b><br>${esc(e.rua)}, ${esc(e.num)} ${esc(e.comp)}<br>${esc(e.bairro)}<br>${esc(e.cidade)}/${esc(e.uf)}<br><b>CEP ${esc(e.cep)}</b>`;
+ const rem=`${REM.nome}<br>${REM.doc}<br>${REM.end}<br>${REM.cidade}/${REM.uf} · CEP ${REM.cep} · ${REM.tel}`;
  const qtd=p.itens.reduce((a,i)=>a+i.qtd,0);
- const etiqueta=`<div class="et"><div class="hd"><b>STAR7</b><span>Pedido #${esc(p.id)} · ${esc(p.envio)}</span></div><div class="lb">DESTINATÁRIO</div><div class="dest">${dest}</div><div class="lb">REMETENTE</div><div class="rem">${rem}</div><div class="ft">${qtd} placa(s) · ${new Date(p.criado).toLocaleDateString('pt-BR')}</div></div>`;
- const pedido=`<div class="pg"><h2>Pedido #${esc(p.id)}</h2><p>${new Date(p.criado).toLocaleString('pt-BR')} · ${MET[p.metodo]||''} · ${ST[p.status]||''}</p><table><tr><th>Item</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr>${p.itens.map(i=>`<tr><td>${esc(i.titulo)}</td><td>${i.qtd}</td><td>${brl(i.unit)}</td><td>${brl(i.unit*i.qtd)}</td></tr>`).join('')}<tr><td colspan="3"><b>Total</b></td><td><b>${brl(p.total)}</b></td></tr></table><h3>Destinatário</h3><p>${dest}</p><h3>Remetente</h3><p>${rem}</p><h3>Declaração de conteúdo</h3><p>Declaro que o conteúdo desta encomenda corresponde aos itens acima (${qtd} placa(s) de acrílico/PLA com chip NFC), valor total ${brl(p.total)}, e que não contém itens proibidos pelos Correios.</p><p style="margin-top:40px">______________________________<br>${REM.nome}</p></div>`;
- w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${tipo==='etiqueta'?'Etiqueta':'Pedido'} #${esc(p.id)}</title><style>body{font:14px/1.4 Arial,sans-serif;margin:0;padding:16px}@page{margin:8mm}.et{width:100mm;min-height:150mm;border:2px solid #000;padding:5mm;box-sizing:border-box}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:3mm;margin-bottom:3mm;font-size:13px}.hd b{font-size:20px}.lb{font-size:11px;font-weight:700;margin-top:3mm}.dest{font-size:17px;border:1px solid #000;padding:3mm;margin:1mm 0 3mm}.rem{font-size:12px}.ft{border-top:1px solid #000;margin-top:4mm;padding-top:2mm;font-size:12px}.pg{max-width:180mm}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:4px;text-align:left}</style></head><body>${tipo==='etiqueta'?etiqueta:pedido}</body></html>`);w.document.close();setTimeout(()=>{w.focus();w.print()},300)}$('#busca').oninput=draw;
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;draw()}};
-$('#lista').onclick=async e=>{const sfb=e.target.closest('[data-sf]');if(sfb){sfb.disabled=true;const old=sfb.textContent;sfb.textContent='Aguarde…';try{const r=await fetch('/api/etiqueta',{method:'POST',headers:{'x-senha':senha,'Content-Type':'application/json'},body:JSON.stringify({id:sfb.dataset.id,acao:sfb.dataset.sf})});const j=await r.json();if(!r.ok)throw new Error(j.error);if(j.pedido)pedidos=pedidos.map(p=>p.id===j.pedido.id?j.pedido:p);if(sfb.dataset.sf==='gerar')alert('Etiqueta criada no SuperFrete. Pague em web.superfrete.com > Etiquetas e depois clique em Imprimir.');if(j.url)location.href=j.url;draw()}catch(x){alert('SuperFrete: '+x.message);sfb.disabled=false;sfb.textContent=old}return}const pr=e.target.closest('[data-print]');if(pr){imprimir(pr.dataset.print,pedidos.find(p=>p.id===pr.dataset.id));return}const c=e.target.closest('[data-copy]');if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Copiado ✓'}catch(x){}return}
+ w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>#${esc(p.id)}</title><style>body{font:14px/1.4 Arial,sans-serif;margin:0;padding:16px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:4px;text-align:left}</style></head><body><h2>Pedido #${esc(p.id)}</h2><p>${new Date(p.criado).toLocaleString('pt-BR')} · ${MET[p.metodo]||''}</p><table><tr><th>Item</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr>${p.itens.map(i=>`<tr><td>${esc(i.titulo)}</td><td>${i.qtd}</td><td>${brl(i.unit)}</td><td>${brl(i.unit*i.qtd)}</td></tr>`).join('')}<tr><td colspan="3"><b>Total</b></td><td><b>${brl(p.total)}</b></td></tr></table><h3>Destinatário</h3><p>${dest}</p><h3>Remetente</h3><p>${rem}</p><h3>Declaração de conteúdo</h3><p>Declaro que o conteúdo desta encomenda corresponde aos itens acima (${qtd} placa(s) com chip NFC), valor total ${brl(p.total)}, e que não contém itens proibidos pelos Correios.</p><p style="margin-top:40px">______________________________<br>${REM.nome}</p></body></html>`);w.document.close();setTimeout(()=>{w.focus();w.print()},300)}
+async function etiquetas(acao,ids){
+ if(acao==='imprimir'){const j=await call('/api/etiqueta','POST',{acao:'imprimirLote',ids});if(j.url){if(!window.open(j.url,'_blank'))location.href=j.url}else toast('O SuperFrete não devolveu o link. Pague as etiquetas no SuperFrete primeiro.');return}
+ let ok=0;const err=[];for(const id of ids){try{const j=await call('/api/etiqueta','POST',{id,acao:'gerar'});pedidos=pedidos.map(p=>p.id===id?j.pedido:p);ok++}catch(e){err.push(id+': '+e.message)}}
+ toast(`${ok} etiqueta(s) gerada(s) pelo frete mais barato. Agora pague no SuperFrete.${err.length?' Erros: '+err.join(' | '):''}`);sel.clear();if(ok)filtro='envio';draw()}
+$('#login').addEventListener('submit',e=>{e.preventDefault();senha=$('#senha').value;try{sessionStorage.setItem('adm',senha)}catch(x){}carregar()});
+$('#sair').onclick=()=>{senha='';try{sessionStorage.removeItem('adm')}catch(e){}location.reload()};
+$('#atual').onclick=carregar;$('#busca').oninput=draw;
+$('#flow').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;sel.clear();draw()}};
+$('#bulk').onclick=async e=>{const b=e.target.closest('[data-bulk]');if(!b)return;b.disabled=true;b.textContent='Aguarde…';try{await etiquetas(b.dataset.bulk,[...sel])}catch(x){toast(x.message)}draw()};
+$('#bulk').onchange=e=>{if(e.target.id==='selAll'){const L=[...document.querySelectorAll('[data-sel]')].map(x=>x.dataset.sel);e.target.checked?L.forEach(i=>sel.add(i)):sel.clear();draw()}};
+$('#lista').onchange=e=>{const c=e.target.closest('[data-sel]');if(c){c.checked?sel.add(c.dataset.sel):sel.delete(c.dataset.sel);draw()}};
+$('#lista').onclick=async e=>{
+ const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('Endereço copiado')}catch(x){}return}
+ const pr=e.target.closest('[data-print]');if(pr){imprimir(pedidos.find(p=>p.id===pr.dataset.id));return}
+ const sb=e.target.closest('[data-sf]');if(sb){sb.disabled=true;try{await etiquetas(sb.dataset.sf,[sb.dataset.id])}catch(x){toast('SuperFrete: '+x.message);sb.disabled=false}return}
  const b=e.target.closest('[data-a]');if(!b)return;b.disabled=true;
- try{const r=$('#r-'+b.dataset.id);const j=await api('POST',{id:b.dataset.id,acao:b.dataset.a,rastreio:r&&r.value});pedidos=pedidos.map(p=>p.id===j.pedido.id?j.pedido:p);draw()}catch(x){b.disabled=false;alert(x.message)}};
+ try{const r=$('#r-'+b.dataset.id);const j=await call('/api/admin','POST',{id:b.dataset.id,acao:b.dataset.a,rastreio:r&&r.value});pedidos=pedidos.map(p=>p.id===j.pedido.id?j.pedido:p);toast('Pedido atualizado');draw()}catch(x){b.disabled=false;toast(x.message)}};
 if(senha)carregar();
 setInterval(()=>{if(senha&&!$('#app').hidden)carregar()},60000);
 }

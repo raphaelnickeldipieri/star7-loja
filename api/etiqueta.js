@@ -21,6 +21,13 @@ export default async function handler(req, res) {
       const j = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(cep).replace(/\D/g, '') }, services: '1,2,17', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: { height: altura, width: 16, length: 22, weight: peso } });
       return res.status(200).json({ peso, altura, cotacao: j });
     }
+    if (acao === 'imprimirLote') {
+      const ids = [];
+      for (const pid of (req.body.ids || []).slice(0, 50)) { const p = await ler(pid); if (p?.sf?.id) ids.push(p.sf.id); }
+      if (!ids.length) return res.status(400).json({ error: 'Nenhuma etiqueta gerada nos pedidos escolhidos' });
+      const j = await sf('/tag/print', { orders: ids });
+      return res.status(200).json({ url: j.url || j.link || j.data?.url, sf: j });
+    }
     const o = await ler(id); if (!o) return res.status(404).json({ error: 'Pedido não encontrado' });
     if (acao === 'gerar') {
       const qtd = o.itens.filter(i => i.id !== 'starsite').reduce((a, i) => a + i.qtd, 0);
