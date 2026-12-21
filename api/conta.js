@@ -12,6 +12,16 @@ export default async function handler(req, res) {
   if (!temDB()) return res.status(500).json({ error: 'Indisponível' });
   try {
     const b = req.body || {}, acao = req.method === 'GET' ? 'eu' : b.acao;
+    if (acao === 'google') {
+      const cid = process.env.GOOGLE_CLIENT_ID; if (!cid) return res.status(400).json({ error: 'Login com Google indisponível' });
+      const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(b.credential || '')));
+      const t = await r.json().catch(() => ({}));
+      if (!r.ok || t.aud !== cid || String(t.email_verified) !== 'true' || !t.email) return res.status(401).json({ error: 'Não foi possível entrar com o Google' });
+      const k = 'email:' + t.email.toLowerCase(); let id = await db('GET', 'login:' + k), u;
+      if (id) u = JSON.parse(await db('GET', 'user:' + id));
+      else { id = crypto.randomBytes(8).toString('hex'); u = { id, nome: String(t.name || '').slice(0, 80), email: t.email.toLowerCase(), tel: '', salt: '', hash: '', google: t.sub, criado: Date.now(), end: {} }; await db('SET', 'user:' + id, JSON.stringify(u)); await db('SET', 'login:' + k, id); }
+      await sessao(res, id); return res.status(200).json({ usuario: publico(u) });
+    }
     if (acao === 'cadastrar' || acao === 'entrar') {
       const k = norm(b.login); if (!k) return res.status(400).json({ error: 'Informe um e-mail válido' });
       const tent = await db('INCR', 'rl:' + k); if (tent === 1) await db('EXPIRE', 'rl:' + k, 900); if (tent > 10) return res.status(429).json({ error: 'Muitas tentativas. Tente em 15 minutos.' });
@@ -26,7 +36,7 @@ export default async function handler(req, res) {
       }
       if (!existe) return res.status(401).json({ error: 'E-mail ou senha incorretos' });
       const u = JSON.parse(await db('GET', 'user:' + existe));
-      if (hash(b.senha, u.salt) !== u.hash) return res.status(401).json({ error: 'E-mail ou senha incorretos' });
+      if (!u.hash || hash(b.senha, u.salt) !== u.hash) return res.status(401).json({ error: 'E-mail ou senha incorretos' });
       await db('DEL', 'rl:' + k); await sessao(res, u.id); return res.status(200).json({ usuario: publico(u) });
     }
     const u = await usuarioDaSessao(req);

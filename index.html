@@ -137,6 +137,7 @@ const WHATS='5514997221281';
 const PIX_CHAVE='50654553000136', PIX_TITULAR='Trechos Lendários', PIX_NOME_VITRINE='STAR7 Produtos Digitais', PIX_CIDADE='DUARTINA';
 const CARTAO_LINK='https://link.mercadopago.com.br/star7produtos'; // link de pagamento do cartão (vazio = combina pelo WhatsApp)
 const UNIT=34.90, STARSITE=49.90, FRETE_GRATIS=1500;
+const GOOGLE_ID='';
 const KITS=[{q:1,d:0},{q:10,d:2},{q:50,d:4},{q:100,d:6}]; // desconto por unidade em cada kit
 const COLORS={misto:{n:'Mix de modelos',hex:'conic-gradient(#111 0 50%,#f4f4f4 0)'},azul:{n:'Azul e branco',hex:'#1f3f9e'},preto:{n:'Preto',hex:'#111'},branco:{n:'Branco',hex:'#f4f4f4'},tiffany:{n:'Branco + tiffany',hex:'#7fe3cf'}};
 const PRODUCTS=[
@@ -425,15 +426,17 @@ const ONLINE=/vercel\.app$|star7/.test(location.hostname);
 async function contaApi(body){const r=await fetch('/api/conta',{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:body&&JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Erro');return j}
 const setConta=u=>{CONTA=u;const l=$('#contaLink');if(l)l.textContent=u?'Minha conta':'Entrar'};
 const ETAPA_CLI=o=>o.status==='cancelado'?['Cancelado',0]:o.status==='recusado'?['Pagamento recusado',0]:o.status==='aguardando'?['Aguardando pagamento',1]:o.status==='enviado'?['Enviado',4]:o.etiqueta?['Etiqueta emitida · será postado',3]:['Pagamento confirmado · em produção',2];
+function gLogin(){const go=()=>{google.accounts.id.initialize({client_id:GOOGLE_ID,callback:async r=>{try{await contaApi({acao:'google',credential:r.credential});contaView()}catch(x){const e=$('#cErr');if(e)e.textContent=x.message}}});const el=$('#gBtn');if(el)google.accounts.id.renderButton(el,{theme:'outline',size:'large',text:'continue_with',shape:'pill',width:300})};if(window.google&&google.accounts)return go();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=go;document.head.appendChild(sc)}
 async function contaView(){
  if(!ONLINE){app.innerHTML=`<div class="wrap sec"><h1>Minha conta</h1><p class="mute">A área do cliente funciona na loja oficial.</p><a class="btn pri" href="https://star7-loja.vercel.app/#conta" target="_blank" rel="noopener">Abrir star7-loja.vercel.app</a></div>`;return}
  app.innerHTML='<div class="wrap sec"><p class="mute">Carregando…</p></div>';
  let j={};try{j=await contaApi()}catch(e){}
  setConta(j.usuario||null);
- if(!CONTA){let modo='entrar';const draw=()=>{app.innerHTML=`<div class="wrap sec" style="max-width:440px"><h1>${modo==='entrar'?'Entrar':'Criar conta'}</h1><p class="mute">Acompanhe seus pedidos, o rastreio e compre mais rápido.</p>
+ if(!CONTA){let modo='entrar';const draw=()=>{app.innerHTML=`<div class="wrap sec" style="max-width:440px"><h1>${modo==='entrar'?'Entrar':'Criar conta'}</h1><p class="mute">Acompanhe seus pedidos, o rastreio e compre mais rápido.</p>${GOOGLE_ID?'<div id="gBtn" style="display:flex;justify-content:center;margin:6px 0 4px"></div><p class="mute" style="text-align:center;margin:4px 0">ou com e-mail</p>':''}
   <form id="fConta" style="display:grid;gap:10px">${modo==='cadastrar'?'<input id="cNome" required placeholder="Seu nome" autocomplete="name">':''}<input id="cLogin" type="email" required placeholder="E-mail" autocomplete="email">${modo==='cadastrar'?'<input id="cTel" inputmode="tel" placeholder="WhatsApp com DDD (opcional, para avisos)" autocomplete="tel">':''}<input id="cSenha" type="password" required minlength="6" placeholder="Senha (mín. 6 caracteres)" autocomplete="${modo==='entrar'?'current-password':'new-password'}"><button class="btn pri">${modo==='entrar'?'Entrar':'Criar conta'}</button><p id="cErr" class="note"></p></form>
   <p class="mute">${modo==='entrar'?'Ainda não tem conta? <a href="#" id="cTroca">Criar conta</a>':'Já tem conta? <a href="#" id="cTroca">Entrar</a>'}</p><p class="note">Seus pedidos feitos com o mesmo e-mail ou WhatsApp aparecem automaticamente.</p></div>`;
   $('#cTroca').onclick=e=>{e.preventDefault();modo=modo==='entrar'?'cadastrar':'entrar';draw()};
+  if(GOOGLE_ID)gLogin();
   $('#fConta').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await contaApi({acao:modo,login:$('#cLogin').value,senha:$('#cSenha').value,nome:$('#cNome')?$('#cNome').value:'',tel:$('#cTel')?$('#cTel').value:''});contaView()}catch(x){$('#cErr').textContent=x.message;b.disabled=false}}};draw();return}
  const u=CONTA,e=u.end||{},P2=j.pedidos||[];
  app.innerHTML=`<div class="wrap sec"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h1>Olá, ${(u.nome||'cliente').replace(/</g,'')}</h1><button class="btn" id="cSair">Sair</button></div>
