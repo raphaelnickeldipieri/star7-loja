@@ -168,6 +168,7 @@ const h0=window.claude?.hot; if(h0?.data?.cart) cart=h0.data.cart;
 h0?.snapshot?.(()=>({cart}));
 const save=()=>{try{localStorage.setItem('ss_cart',JSON.stringify(cart))}catch(e){};$('#cartN').textContent=cart.reduce((a,i)=>a+i.n,0)};
 const P=id=>PRODUCTS.find(p=>p.id===id);
+const disp=()=>Infinity; // produção sob demanda: nunca esgota
 const kit=(q,p)=>{const k=KITS.find(k=>k.q===q);if(p&&p.fixo&&p.fixo[q])return {q,u:p.fixo[q],free:true};return {q,u:+(((p&&p.unit)||UNIT)-k.d).toFixed(2)}};
 const isFree=(p,q)=>!!(p&&p.fixo&&p.fixo[q]);
 const imgs=(p,c,q)=>[...(p.kitImg&&p.kitImg[q]?[p.id+'-'+c+'-'+p.kitImg[q]]:[]),p.id+'-'+c,...((p.extra&&p.extra[c])||[]).map(e=>p.id+'-'+e)];
@@ -489,7 +490,7 @@ function route(){
 addEventListener('hashchange',route);save();route();
 if(ONLINE)contaApi().then(j=>setConta(j.usuario||null)).catch(()=>{});
 if(/vercel\.app$|star7/.test(location.hostname))fetch('/api/estoque').then(r=>r.json()).then(j=>{EST=j.estoque||{};if(location.hash.startsWith('#p-'))route()}).catch(()=>{});
-const disp=()=>Infinity; // produção sob demanda: nunca esgota
+
 {const st=new URLSearchParams(location.search).get('pago');if(st){const m={ok:'Pagamento aprovado! Envie o pedido pelo WhatsApp para agilizar o envio.',pendente:'Pagamento pendente. Assim que compensar, despachamos seu pedido.',erro:'O pagamento não foi concluído. Tente novamente ou pague com Pix.'}[st];let ped='';try{ped=localStorage.getItem('ss_pedido')||''}catch(e){}
  if(st==='ok'){cart=[];save()}
  app.insertAdjacentHTML('afterbegin',`<div class="wrap"><div class="box" style="margin-top:20px;border-color:var(--ac)"><h3>${m||''}</h3>${ped&&st!=='erro'?`<a class="btn pri" href="https://wa.me/${WHATS}?text=${encodeURIComponent(ped+'\nPagamento: Mercado Pago ('+st+')')}" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>`:''}</div></div>`)}}
