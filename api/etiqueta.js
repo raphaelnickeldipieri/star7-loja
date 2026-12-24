@@ -4,10 +4,10 @@ const SF = 'https://api.superfrete.com/api/v0';
 const REM = { name: 'STAR7 Produtos Digitais', address: 'Rua Henrique Hunzicker', number: '4-69', district: 'Centro', city: 'Bauru', state_abbr: 'SP', postal_code: '17032340' };
 // caixa e peso aproximados por quantidade de placas (~70 g cada)
 export function pacote(qtd) {
-  if (qtd <= 1) return { height: 3, width: 11, length: 16, weight: 0.1 };
-  if (qtd <= 3) return { height: 5, width: 12, length: 17, weight: +(qtd * 0.07 + 0.05).toFixed(2) };
-  if (qtd <= 10) return { height: 10, width: 16, length: 22, weight: +(qtd * 0.07 + 0.1).toFixed(2) };
-  return { height: Math.min(60, Math.ceil(qtd / 10) * 5 + 5), width: 22, length: 30, weight: +(qtd * 0.07 + 0.3).toFixed(2) };
+  // placa 13x8x4 cm, 10 g; encaixadas somam 0,5 cm cada; caixa pronta com 1 un ~100 g
+  qtd = Math.max(1, qtd | 0);
+  const cols = Math.ceil(qtd / 20), per = Math.ceil(qtd / cols);
+  return { height: +(4 + (per - 1) * 0.5 + 1).toFixed(1), width: 8 * cols + 1, length: 14, weight: +(0.09 + qtd * 0.01).toFixed(3) };
 }
 const sf = async (path, body, method = 'POST') => {
   const r = await fetch(SF + path, { method, headers: { Authorization: `Bearer ${process.env.SUPERFRETE_TOKEN}`, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'STAR7 Loja' }, body: body ? JSON.stringify(body) : undefined });
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
     if (acao === 'cotar') {
       const { cep, qtd = 1, pkg } = req.body;
       const p = pkg || pacote(+qtd);
-      const j = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(cep).replace(/\D/g, '') }, services: '1,2,17', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: p });
+      const j = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(cep).replace(/\D/g, '') }, services: '1,2,3,17,31', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: p });
       return res.status(200).json({ pacote: p, cotacao: j });
     }
     if (acao === 'imprimirLote') {
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
       // escolhe automaticamente o serviço mais barato (PAC, SEDEX ou Mini Envios)
       let melhor = Number(servico) || 1;
       try {
-        const cot = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(e.cep || '').replace(/\D/g, '') }, services: '1,2,17', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: pk });
+        const cot = await sf('/calculator', { from: { postal_code: REM.postal_code }, to: { postal_code: String(e.cep || '').replace(/\D/g, '') }, services: '1,2,3,17,31', options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false }, package: pk });
         const ok = (Array.isArray(cot) ? cot : []).filter(s => s.price && !s.error).sort((x, y) => +x.price - +y.price);
         if (ok[0]) melhor = +ok[0].id;
       } catch {}
