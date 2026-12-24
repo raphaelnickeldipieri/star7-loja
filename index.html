@@ -147,6 +147,7 @@ const PRODUCTS=[
  {id:'instagram',n:'Placa Instagram NFC',s:'Novos seguidores direto no balcão.',colors:['preto','branco'],unit:34.90,use:'Lojas, cafés, estúdios e marcas que vendem pelo Instagram.'},
  {id:'quadrada',n:'Placa Acrílica Avaliação Google NFC',s:'Placa quadrada em acrílico, impressão UV, para porta, vidro ou balcão.',colors:['azul','preto'],unit:24.90,extra:{azul:['porta','balcao','qualidade'],preto:['preto-balcao']},kitImg:{1:'1un',10:'10un',50:'50un',100:'100un'},use:'Recepções, lojas, clínicas e restaurantes — fixa na porta de vidro ou no balcão.'},
  {id:'variado',n:'Kit Variado · 10 placas',s:'Monte seu kit com até 10 modelos e cores diferentes, pelo preço do kit 10.',colors:['misto'],unit:34.90,variado:true,use:'Ideal para começar a revender: leve um pouco de cada modelo e descubra o que mais vende na sua região.'},
+ {id:'teste',n:'Produto teste',s:'Teste de pagamento.',colors:['preto'],unit:2.99,hidden:true,use:'Teste interno.'},
  {id:'cardapio',n:'Placa Cardápio Digital NFC',s:'Cardápio aberto na mesa em 1 segundo.',colors:['branco','preto'],unit:34.90,use:'Restaurantes, lanchonetes e bares — combina com o Cardápio Digital do Starsite.'}
 ];
 // Frete estimado por região (1º dígito do CEP). Origem: Bauru-SP.
@@ -178,7 +179,7 @@ function home(){
  </div></section>
 
  <section class="sec wrap" id="produtos"><h2>Escolha o modelo</h2><p class="mute">Placas de mesa em preto e branco e placa acrílica para porta, avulso ou em kits de 10, 50 e 100.</p>
-  <div class="grid">${PRODUCTS.map(p=>`<a class="card" href="#p-${p.id}"><div class="ph">${pic(p,p.colors[0])}</div><div class="bd"><h3>${p.n}</h3><div class="dots">${p.colors.map(c=>`<i style="background:${COLORS[c].hex}"></i>`).join('')}</div><span class="mute">a partir de</span><div class="pr">${brl(kit(100,p).u)}<small class="mute" style="font:400 14px Inter"> /un no kit 100</small></div></div></a>`).join('')}</div>
+  <div class="grid">${PRODUCTS.filter(p=>!p.hidden).map(p=>`<a class="card" href="#p-${p.id}"><div class="ph">${pic(p,p.colors[0])}</div><div class="bd"><h3>${p.n}</h3><div class="dots">${p.colors.map(c=>`<i style="background:${COLORS[c].hex}"></i>`).join('')}</div><span class="mute">a partir de</span><div class="pr">${brl(kit(100,p).u)}<small class="mute" style="font:400 14px Inter"> /un no kit 100</small></div></div></a>`).join('')}</div>
  </section>
 
  <section class="sec wrap"><h2>Quanto mais, menor o preço</h2><p class="mute">Placas de mesa (a partir de R$ 34,90). A placa acrílica de porta segue a mesma escala, a partir de R$ 24,90.</p>
@@ -230,7 +231,7 @@ function sim(){
 function product(id){
  const p=P(id); if(!p)return home();
  if(p.variado)return variado(p);
- let c=p.colors[0],q=10,n=1;
+ let c=p.colors[0],q=p.hidden?1:10,n=1;
  app.innerHTML=`<div class="wrap"><p style="margin-top:20px"><a href="#loja" class="mute">← Produtos</a></p>
  <div class="pp">
   <div><div class="gal" id="gal"></div><div class="thumbs" id="thumbs"></div></div>
@@ -240,7 +241,7 @@ function product(id){
    <p class="mute">${p.s}</p>
    <div class="price" id="pPrice"></div><div id="pUnit" class="mute"></div><div id="pSave" class="save"></div>
    <div class="opt"><span>Cor</span><div class="chips" id="cC">${p.colors.map(id=>{const x=COLORS[id];return `<button class="chip" data-c="${id}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${x.hex};border:1px solid #999;vertical-align:-2px;margin-right:6px"></i>${x.n}</button>`}).join('')}</div></div>
-   <div class="opt"><span>Kit</span><div class="chips" id="cK">${KITS.map(k=>kit(k.q,p)).map(k=>`<button class="chip" data-q="${k.q}">${k.q===1?'1 unidade':'Kit '+k.q}<small>${brl(k.u)}/un</small></button>`).join('')}</div></div>
+   <div class="opt"><span>Kit</span><div class="chips" id="cK">${KITS.filter(k=>!p.hidden||k.q===1).map(k=>kit(k.q,p)).map(k=>`<button class="chip" data-q="${k.q}">${k.q===1?'1 unidade':'Kit '+k.q}<small>${brl(k.u)}/un</small></button>`).join('')}</div></div>
    <div class="opt"><span>Quantidade de kits</span><div class="qty"><button id="m" aria-label="Menos">−</button><span id="n">1</span><button id="pl" aria-label="Mais">+</button></div></div>
    <div class="buy"><button class="btn pri" id="add" style="flex:1">Adicionar ao carrinho</button><button class="btn dark" id="now">Comprar agora</button></div>
 
@@ -293,7 +294,7 @@ function product(id){
 }
 
 const NNE={4:18.90,5:19.90,6:24.90}; // frete da unidade avulsa para Norte/Nordeste
-const MIXOPC=PRODUCTS.filter(p=>!p.variado&&p.id!=='quadrada').flatMap(p=>p.colors.map(c=>({p:p.id,c})));
+const MIXOPC=PRODUCTS.filter(p=>!p.variado&&!p.hidden&&p.id!=='quadrada').flatMap(p=>p.colors.map(c=>({p:p.id,c})));
 const mixTxt=m=>m.map(x=>`${x.n}× ${P(x.p).n.replace('Placa ','').replace(' NFC','')} ${COLORS[x.c].n.toLowerCase()}`).join(', ');
 function variado(p){
  const sel={};let n=1;

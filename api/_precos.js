@@ -1,5 +1,5 @@
-export const UNIT = { variado: 34.90, google: 34.90, pix: 34.90, whatsapp: 34.90, instagram: 34.90, cardapio: 34.90, quadrada: 24.90 };
-export const NOMES = { variado: 'Kit Variado', google: 'Placa Avaliação Google NFC', pix: 'Placa Pix NFC', whatsapp: 'Placa WhatsApp NFC', instagram: 'Placa Instagram NFC', cardapio: 'Placa Cardápio Digital NFC', quadrada: 'Placa Acrílica Avaliação Google NFC' };
+export const UNIT = { variado: 34.90, google: 34.90, pix: 34.90, whatsapp: 34.90, instagram: 34.90, cardapio: 34.90, quadrada: 24.90, teste: 2.99 };
+export const NOMES = { teste: 'Produto teste', variado: 'Kit Variado', google: 'Placa Avaliação Google NFC', pix: 'Placa Pix NFC', whatsapp: 'Placa WhatsApp NFC', instagram: 'Placa Instagram NFC', cardapio: 'Placa Cardápio Digital NFC', quadrada: 'Placa Acrílica Avaliação Google NFC' };
 export const DESC = { 1: 0, 10: 2, 50: 4, 100: 6 };
 export const FIXO = { pix: { 1: 39.90 } };
 export const STARSITE = 49.90;
@@ -17,6 +17,7 @@ export function montar(cart, starsite) {
   const itens = []; let sub = 0, units = 0;
   for (const i of cart) {
     if (!(i.p in UNIT) || !(i.q in DESC)) throw new Error('Produto inválido');
+    if (i.p === 'teste' && +i.q !== 1) throw new Error('Produto inválido');
     let mixT = '';
     if (i.p === 'variado') {
       const ok = ['google', 'pix', 'whatsapp', 'instagram', 'cardapio'], cores = ['preto', 'branco', 'tiffany'];
