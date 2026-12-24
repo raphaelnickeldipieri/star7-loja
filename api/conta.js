@@ -1,6 +1,7 @@
 // Conta do cliente: cadastro/entrada por e-mail ou WhatsApp + senha, dados e pedidos.
 import crypto from 'crypto';
 import { db, temDB } from './_db.js';
+import { limite, igual } from './_auth.js';
 const norm = v => { v = String(v || '').trim().toLowerCase(); return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? 'email:' + v : null; };
 const telN = v => { const d = String(v || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return d.length >= 10 && d.length <= 11 ? d : ''; };
 const hash = (s, salt) => crypto.scryptSync(String(s), salt, 32).toString('hex');
@@ -14,7 +15,7 @@ export async function entrarGoogle(res, credential) {
   const t = await r.json().catch(() => ({}));
   if (!r.ok || t.aud !== cid || String(t.email_verified) !== 'true' || !t.email) return null;
   const k = 'email:' + t.email.toLowerCase(); let id = await db('GET', 'login:' + k), u;
-  if (id) u = JSON.parse(await db('GET', 'user:' + id));
+  if (id) { u = JSON.parse(await db('GET', 'user:' + id)); if (!u.google) { u.google = t.sub; u.hash = ''; u.salt = ''; await db('SET', 'user:' + id, JSON.stringify(u)); } }
   else { id = crypto.randomBytes(8).toString('hex'); u = { id, nome: String(t.name || '').slice(0, 80), email: t.email.toLowerCase(), tel: '', salt: '', hash: '', google: t.sub, criado: Date.now(), end: {} }; await db('SET', 'user:' + id, JSON.stringify(u)); await db('SET', 'login:' + k, id); }
   await sessao(res, id); return u;
 }
@@ -24,6 +25,7 @@ export default async function handler(req, res) {
     const b = req.body || {}, acao = req.method === 'GET' ? 'eu' : b.acao;
     if (acao === 'google') { const u = await entrarGoogle(res, b.credential); return u ? res.status(200).json({ usuario: publico(u) }) : res.status(401).json({ error: 'Não foi possível entrar com o Google' }); }
     if (acao === 'cadastrar' || acao === 'entrar') {
+      if (!(await limite(req, 'login', 30, 900))) return res.status(429).json({ error: 'Muitas tentativas. Tente em 15 minutos.' });
       const k = norm(b.login); if (!k) return res.status(400).json({ error: 'Informe um e-mail válido' });
       const tent = await db('INCR', 'rl:' + k); if (tent === 1) await db('EXPIRE', 'rl:' + k, 900); if (tent > 10) return res.status(429).json({ error: 'Muitas tentativas. Tente em 15 minutos.' });
       if (String(b.senha || '').length < 6) return res.status(400).json({ error: 'A senha precisa ter pelo menos 6 caracteres' });
@@ -37,7 +39,7 @@ export default async function handler(req, res) {
       }
       if (!existe) return res.status(401).json({ error: 'E-mail ou senha incorretos' });
       const u = JSON.parse(await db('GET', 'user:' + existe));
-      if (!u.hash || hash(b.senha, u.salt) !== u.hash) return res.status(401).json({ error: 'E-mail ou senha incorretos' });
+      if (!u.hash || !igual(hash(b.senha, u.salt), u.hash)) return res.status(401).json({ error: 'E-mail ou senha incorretos' });
       await db('DEL', 'rl:' + k); await sessao(res, u.id); return res.status(200).json({ usuario: publico(u) });
     }
     const u = await usuarioDaSessao(req);
@@ -45,7 +47,7 @@ export default async function handler(req, res) {
     if (!u) return res.status(200).json({ usuario: null });
     if (acao === 'eu') {
       const ids = new Set(await db('ZREVRANGE', 'conta:' + u.id, 0, 99));
-      for (const k of [u.tel && 'idx:tel:' + u.tel, u.email && 'idx:email:' + u.email].filter(Boolean)) (await db('ZREVRANGE', k, 0, 99)).forEach(i => ids.add(i));
+      for (const k of [u.google && u.email && 'idx:email:' + u.email].filter(Boolean)) (await db('ZREVRANGE', k, 0, 99)).forEach(i => ids.add(i));
       let pedidos = [];
       if (ids.size) pedidos = (await db('MGET', ...[...ids].map(i => 'pedido:' + i))).filter(Boolean).map(v => JSON.parse(v)).sort((a, z) => z.criado - a.criado)
         .map(o => ({ id: o.id, criado: o.criado, status: o.status, metodo: o.metodo, total: o.total, itens: o.itens.map(i => ({ titulo: i.titulo, qtd: i.qtd })), etiqueta: !!o.sf, rastreio: o.rastreio || '', url: o.status === 'aguardando' && o.metodo !== 'pix' ? o.url : undefined }));

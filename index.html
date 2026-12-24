@@ -161,6 +161,7 @@ const PRODUCTS=[
 const REG={0:['SP capital e região',20,2,3],1:['Interior de SP',18,1,2],2:['RJ / ES',24,3,5],3:['MG',24,3,5],4:['BA / SE',30,5,8],5:['PE / AL / PB / RN',32,6,9],6:['CE / PI / MA / PA / AP / AM / RR / AC',38,7,12],7:['DF / GO / TO / MT / MS / RO',30,4,8],8:['PR / SC',24,3,5],9:['RS',26,4,6]};
 /* ========================================= */
 
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const $=s=>document.querySelector(s), app=$('#app');
 let EST={};let cart=[]; try{cart=JSON.parse(localStorage.getItem('ss_cart')||'[]')}catch(e){}
@@ -460,17 +461,17 @@ async function contaView(){
   if(GOOGLE_ID)gLogin();if(/erro=google/.test(location.search)){$('#cErr').textContent='Não foi possível entrar com o Google. Tente de novo ou use seu e-mail.';history.replaceState(null,'','/#conta')}
   $('#fConta').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await contaApi({acao:modo,login:$('#cLogin').value,senha:$('#cSenha').value,nome:$('#cNome')?$('#cNome').value:'',tel:$('#cTel')?$('#cTel').value:''});contaView()}catch(x){$('#cErr').textContent=x.message;b.disabled=false}}};draw();return}
  const u=CONTA,e=u.end||{},P2=j.pedidos||[];
- app.innerHTML=`<div class="wrap sec"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h1>Olá, ${(u.nome||'cliente').replace(/</g,'')}</h1><button class="btn" id="cSair">Sair</button></div>
- <h2 style="margin-top:20px">Meus pedidos</h2>${P2.length?P2.map(o=>{const[t,n]=ETAPA_CLI(o);return `<div class="box"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b>Pedido #${o.id}</b><span class="mute">${new Date(o.criado).toLocaleDateString('pt-BR')} · ${brl(o.total)}</span></div>
-  <ul class="mute" style="margin:6px 0;padding-left:18px;font-size:14px">${o.itens.map(i=>`<li>${i.titulo.replace(/</g,'')} — ${i.qtd} un</li>`).join('')}</ul>
+ app.innerHTML=`<div class="wrap sec"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h1>Olá, ${esc(u.nome||'cliente')}</h1><button class="btn" id="cSair">Sair</button></div>
+ <h2 style="margin-top:20px">Meus pedidos</h2>${P2.length?P2.map(o=>{const[t,n]=ETAPA_CLI(o);return `<div class="box"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b>Pedido #${esc(o.id)}</b><span class="mute">${new Date(o.criado).toLocaleDateString('pt-BR')} · ${brl(o.total)}</span></div>
+  <ul class="mute" style="margin:6px 0;padding-left:18px;font-size:14px">${o.itens.map(i=>`<li>${esc(i.titulo)} — ${i.qtd} un</li>`).join('')}</ul>
   <div style="display:flex;gap:4px;margin:10px 0">${['Pedido','Pago','Em produção','Etiqueta','Enviado'].map((x,ix)=>`<div style="flex:1"><div style="height:6px;border-radius:9px;background:${n&&ix<=n?'var(--ac)':'var(--line)'}"></div><small class="mute" style="font-size:11px">${x}</small></div>`).join('')}</div>
-  <b>${t}</b>${o.rastreio?`<div>Rastreio: <b>${o.rastreio.replace(/</g,'')}</b> · <a href="https://rastreamento.correios.com.br/app/index.php" target="_blank" rel="noopener">acompanhar nos Correios</a></div>`:''}
+  <b>${t}</b>${o.rastreio?`<div>Rastreio: <b>${esc(o.rastreio)}</b> · <a href="https://rastreamento.correios.com.br/app/index.php" target="_blank" rel="noopener">acompanhar nos Correios</a></div>`:''}
   ${o.status==='aguardando'&&o.metodo==='pix'?`<div style="margin-top:8px"><button class="btn pri" data-pix="${o.id}" data-v="${o.total}">Pagar com Pix</button><div id="px-${o.id}"></div></div>`:''}${o.url?`<a class="btn pri" style="margin-top:8px" href="${o.url}">Concluir pagamento</a>`:''}
   </div>`}).join(''):'<p class="mute">Você ainda não tem pedidos.</p><a class="btn pri" href="#produtos">Ver produtos</a>'}
  <h2 style="margin-top:28px">Meus dados</h2><form id="fDados" class="box" style="display:grid;gap:10px">
-  <input id="dNome" placeholder="Nome" value="${(u.nome||'').replace(/"/g,'&quot;')}"><div class="row" style="gap:10px"><input id="dTel" placeholder="WhatsApp com DDD" value="${u.tel}"><input id="dEmail" type="email" placeholder="E-mail" value="${u.email}"></div><input id="dDoc" placeholder="CPF ou CNPJ" value="${u.doc}">
-  <div class="row" style="gap:10px"><input id="dCep" placeholder="CEP" value="${e.cep||''}"><input id="dNum" placeholder="Número" value="${(e.num||'').replace(/"/g,'')}"></div><input id="dRua" placeholder="Rua" value="${(e.rua||'').replace(/"/g,'')}"><input id="dComp" placeholder="Complemento" value="${(e.comp||'').replace(/"/g,'')}">
-  <div class="row" style="gap:10px"><input id="dBairro" placeholder="Bairro" value="${(e.bairro||'').replace(/"/g,'')}"><input id="dCidade" placeholder="Cidade" value="${(e.cidade||'').replace(/"/g,'')}"><input id="dUF" maxlength="2" placeholder="UF" value="${e.uf||''}"></div>
+  <input id="dNome" placeholder="Nome" value="${esc(u.nome)}"><div class="row" style="gap:10px"><input id="dTel" placeholder="WhatsApp com DDD" value="${esc(u.tel)}"><input id="dEmail" type="email" placeholder="E-mail" value="${esc(u.email)}"></div><input id="dDoc" placeholder="CPF ou CNPJ" value="${esc(u.doc)}">
+  <div class="row" style="gap:10px"><input id="dCep" placeholder="CEP" value="${esc(e.cep)}"><input id="dNum" placeholder="Número" value="${esc(e.num)}"></div><input id="dRua" placeholder="Rua" value="${esc(e.rua)}"><input id="dComp" placeholder="Complemento" value="${esc(e.comp)}">
+  <div class="row" style="gap:10px"><input id="dBairro" placeholder="Bairro" value="${esc(e.bairro)}"><input id="dCidade" placeholder="Cidade" value="${esc(e.cidade)}"><input id="dUF" maxlength="2" placeholder="UF" value="${esc(e.uf)}"></div>
   <button class="btn pri">Salvar dados</button><p id="dMsg" class="note"></p></form>
  <p class="mute">Dúvidas? <a href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Fale no WhatsApp</a></p></div>`;
  $('#cSair').onclick=async()=>{await contaApi({acao:'sair'}).catch(()=>{});setConta(null);location.hash='loja'};

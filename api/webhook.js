@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     const o = p.external_reference && await ler(p.external_reference);
     if (o && o.status !== 'enviado') {
       o.mp = { id: p.id, status: p.status, tipo: p.payment_type_id, parcelas: p.installments, valor: p.transaction_amount, liquido: p.transaction_details?.net_received_amount };
-      if (p.status === 'approved') { o.status = 'pago'; o.pagoEm = Date.now(); await moverEstoque(o, -1); }
+      if (p.status === 'approved' && +p.transaction_amount + 0.01 >= +o.total && p.currency_id === 'BRL') { o.status = 'pago'; o.pagoEm = Date.now(); await moverEstoque(o, -1); }
       else if (['rejected', 'cancelled'].includes(p.status) && o.status === 'aguardando') o.status = 'recusado';
       await salvar(o);
     }

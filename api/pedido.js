@@ -2,10 +2,13 @@
 import { montar, frete } from './_precos.js';
 import { salvar, temDB, db } from './_db.js';
 import { usuarioDaSessao } from './conta.js';
+import { limite } from './_auth.js';
+import crypto from 'crypto';
 const s = (v, n = 120) => String(v || '').slice(0, n);
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
   try {
+    if (!(await limite(req, 'ped', 30, 3600))) return res.status(429).json({ error: 'Muitos pedidos em pouco tempo. Tente de novo mais tarde ou fale no WhatsApp.' });
     const b = req.body || {};
     const { itens, sub, units } = montar(b.cart || [], !!b.starsite);
     const docN = String(b.doc || '').replace(/\D/g, '');
@@ -15,7 +18,7 @@ export default async function handler(req, res) {
     if (fr === null) return res.status(400).json({ error: 'CEP inválido' });
     const metodo = ['pix', 'credito', 'debito', 'boleto'].includes(b.metodo) ? b.metodo : 'pix';
     if (metodo === 'boleto' && (b.cart || []).every(i => +i.q === 1)) return res.status(400).json({ error: 'Boleto disponível só para kits' });
-    const id = Date.now().toString(36).toUpperCase();
+    const id = Date.now().toString(36).toUpperCase() + crypto.randomBytes(2).toString('hex').toUpperCase();
     const e = b.end || {};
     const pedido = {
       id, criado: Date.now(), status: 'aguardando', metodo, envio, frete: fr, sub, total: +(sub + fr).toFixed(2), itens,
@@ -24,7 +27,7 @@ export default async function handler(req, res) {
     };
     if (metodo !== 'pix') {
       const excl = { credito: ['debit_card', 'ticket', 'bank_transfer', 'atm'], debito: ['credit_card', 'ticket', 'bank_transfer', 'atm'], boleto: ['credit_card', 'debit_card', 'bank_transfer'] }[metodo];
-      const site = `https://${req.headers.host}`;
+      const host = String(req.headers.host || ''), site = /^(star7-loja\.vercel\.app|(www\.)?star7(loja|digital)\.com\.br)$/.test(host) ? `https://${host}` : 'https://star7-loja.vercel.app';
       const items = itens.map(i => ({ id: i.id, title: i.titulo, quantity: i.qtd, unit_price: i.unit, currency_id: 'BRL' }));
       if (fr > 0) items.push({ id: 'frete', title: `Frete ${envio}`, quantity: 1, unit_price: fr, currency_id: 'BRL' });
       const r = await fetch('https://api.mercadopago.com/checkout/preferences', {

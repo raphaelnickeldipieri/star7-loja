@@ -1,3 +1,4 @@
+import { admin } from './_auth.js';
 // Etiquetas SuperFrete (painel do dono). Variável na Vercel: SUPERFRETE_TOKEN.
 import { ler, salvar, temDB } from './_db.js';
 const SF = 'https://api.superfrete.com/api/v0';
@@ -16,8 +17,7 @@ const sf = async (path, body, method = 'POST') => {
   return j;
 };
 export default async function handler(req, res) {
-  const senha = process.env.ADMIN_SENHA;
-  if (!senha || req.headers['x-senha'] !== senha) return res.status(401).json({ error: 'Senha incorreta' });
+  if (!(await admin(req, res))) return;
   if (!process.env.SUPERFRETE_TOKEN) return res.status(500).json({ error: 'Token SuperFrete não configurado' });
   if (!temDB()) return res.status(500).json({ error: 'Banco não conectado' });
   try {

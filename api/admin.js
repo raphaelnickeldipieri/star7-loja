@@ -1,8 +1,8 @@
+import { admin } from './_auth.js';
 // Painel do dono: protegido pela senha definida na variável ADMIN_SENHA da Vercel.
 import { listar, ler, salvar, temDB, moverEstoque } from './_db.js';
 export default async function handler(req, res) {
-  const senha = process.env.ADMIN_SENHA;
-  if (!senha || req.headers['x-senha'] !== senha) return res.status(401).json({ error: 'Senha incorreta' });
+  if (!(await admin(req, res))) return;
   if (!temDB()) return res.status(500).json({ error: 'Banco de pedidos não conectado' });
   if (req.method === 'GET') return res.status(200).json({ pedidos: await listar() });
   if (req.method === 'POST') {

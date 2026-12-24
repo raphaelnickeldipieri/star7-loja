@@ -1,10 +1,10 @@
+import { admin } from './_auth.js';
 // Sincroniza pedidos com Mercado Pago (pagamentos) e SuperFrete (etiquetas e rastreio).
 import { listar, salvar, temDB, moverEstoque, lerEstoque } from './_db.js';
 const SFH = () => ({ Authorization: `Bearer ${process.env.SUPERFRETE_TOKEN}`, Accept: 'application/json', 'User-Agent': 'STAR7 Loja' });
 const MPH = () => ({ Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}` });
 export default async function handler(req, res) {
-  const senha = process.env.ADMIN_SENHA;
-  if (!senha || req.headers['x-senha'] !== senha) return res.status(401).json({ error: 'Senha incorreta' });
+  if (!(await admin(req, res))) return;
   if (!temDB()) return res.status(500).json({ error: 'Banco não conectado' });
   const pedidos = await listar(200), log = [];
   const sfStatus = {};
@@ -16,7 +16,7 @@ export default async function handler(req, res) {
         const j = await r.json(); const p = (j.results || [])[0];
         if (p) {
           o.mp = { id: p.id, status: p.status, tipo: p.payment_type_id, parcelas: p.installments, valor: p.transaction_amount, liquido: p.transaction_details?.net_received_amount, detalhe: p.status_detail };
-          if (p.status === 'approved' && o.status !== 'pago') { o.status = 'pago'; o.pagoEm = Date.parse(p.date_approved) || Date.now(); await moverEstoque(o, -1); }
+          if (p.status === 'approved' && o.status !== 'pago' && +p.transaction_amount + 0.01 >= +o.total) { o.status = 'pago'; o.pagoEm = Date.parse(p.date_approved) || Date.now(); await moverEstoque(o, -1); }
           else if (['rejected', 'cancelled'].includes(p.status) && o.status === 'aguardando') o.status = 'recusado';
           mudou = true;
         }
