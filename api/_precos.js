@@ -1,6 +1,6 @@
 export const UNIT = { variado: 34.90, google: 34.90, pix: 34.90, whatsapp: 34.90, instagram: 34.90, cardapio: 34.90, quadrada: 24.90, teste: 2.99 };
 export const NOMES = { teste: 'Produto teste', variado: 'Kit Variado', google: 'Placa Avaliação Google NFC', pix: 'Placa Pix NFC', whatsapp: 'Placa WhatsApp NFC', instagram: 'Placa Instagram NFC', cardapio: 'Placa Cardápio Digital NFC', quadrada: 'Placa Acrílica Avaliação Google NFC' };
-export const DESC = { 1: 0, 10: 2, 50: 4, 100: 6 };
+export const DESC = { 1: 0, 5: 1, 10: 2, 50: 4, 100: 6 };
 export const FIXO = { pix: { 1: 39.90 } };
 export const STARSITE = 49.90;
 const REG = { 0: 20, 1: 18, 2: 24, 3: 24, 4: 30, 5: 32, 6: 38, 7: 30, 8: 24, 9: 26 };
